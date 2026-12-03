@@ -1,0 +1,1152 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ガス貯槽点検</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ガス点検"><meta name="robots" content="noindex,nofollow"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>ガス貯槽点検</title>
+<style>
+/* Layout: one phone-width column. Photo with three movable rings on top, three dial read-outs under it, save bar last. */
+:root{
+  --bg:#e9ecec; --surface:#f8f9f9; --sunk:#dde1e1; --line:#c3c9c9;
+  --fg:#1b2224; --muted:#5a6568;
+  --accent:#17804a; --accent-fg:#ffffff;
+  --warn:#a35c00; --warn-bg:#fbe9c8; --bad:#b3261e; --ok-bg:#d6eedd;
+  --ring-level:#ffb300; --ring-temp:#35c8ff; --ring-press:#ff5fa8;
+  --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+  --num:"SF Mono",ui-monospace,"Roboto Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121617; --surface:#1c2224; --sunk:#252c2e; --line:#3a4447;
+  --fg:#e7ecec; --muted:#9aa6a9;
+  --accent:#3fc07c; --accent-fg:#06200f;
+  --warn:#f0b452; --warn-bg:#3b2c10; --bad:#ff8a80; --ok-bg:#173524;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#121617; --surface:#1c2224; --sunk:#252c2e; --line:#3a4447;
+  --fg:#e7ecec; --muted:#9aa6a9;
+  --accent:#3fc07c; --accent-fg:#06200f;
+  --warn:#f0b452; --warn-bg:#3b2c10; --bad:#ff8a80; --ok-bg:#173524;
+  color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:19px;margin:0;letter-spacing:.04em}
+h2{font-size:15px;margin:0}
+.tabs{display:flex;gap:4px;background:var(--sunk);padding:3px;border-radius:9px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;padding:6px 14px;border-radius:7px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);font-weight:600}
+.modes{display:flex;gap:4px;background:var(--sunk);padding:3px;border-radius:9px}
+.modes button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;padding:7px 8px;border-radius:7px;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--surface);color:var(--fg);font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.step{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:9px;padding:8px 10px;cursor:pointer;font:inherit}
+.step[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.step .sname{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.step .sval{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:700;font-size:17px;white-space:nowrap}
+.step .sval.none{font-family:var(--font);font-weight:500;font-size:13px;color:var(--muted)}
+.dial.todo{display:block;color:var(--muted);font-size:13px}
+.imgrow td{white-space:normal}
+.imgrow img{width:96px;height:96px;border-radius:50%;margin-right:8px;vertical-align:middle}
+section{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.row>.field{flex:1 1 140px}
+label,.lab{font-size:12px;color:var(--muted);letter-spacing:.06em}
+select,input[type=text],input[type=number]{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.small{padding:5px 10px;font-size:13px;font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.danger{color:var(--bad)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shoot{display:flex;gap:10px}
+.shoot .btn{flex:1;text-align:center}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.photo{position:relative;border-radius:10px;overflow:hidden;background:var(--sunk);line-height:0}
+.photo canvas{width:100%;height:auto;display:block}
+.photo svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none}
+.photo svg .grab{pointer-events:all;cursor:grab;touch-action:none}
+.badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:2px 8px;border-radius:5px;line-height:1.6}
+.dials{display:grid;grid-template-columns:1fr;gap:12px}
+.dial{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center}
+.dial canvas.mini{width:132px;height:132px;border-radius:50%;touch-action:none;cursor:crosshair;display:block}
+.dial details{grid-column:1/-1}
+.calbox{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.calcv{width:100%;max-width:340px;height:auto;aspect-ratio:1;border-radius:8px;touch-action:none;cursor:crosshair;display:block}
+.pts{display:flex;flex-wrap:wrap;gap:6px}
+.pt{display:inline-flex;align-items:center;gap:2px;background:var(--sunk);border-radius:99px;padding:1px 4px 1px 10px;font-family:var(--num);font-size:13px}
+.pt button{border:0;background:transparent;color:var(--muted);font-size:15px;padding:2px 6px;cursor:pointer}
+.dial .info{min-width:0;display:flex;flex-direction:column;gap:4px}
+.dial .name{display:flex;align-items:center;gap:8px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.val{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;line-height:1.1}
+.val small{font-size:15px;font-weight:500;color:var(--muted);margin-left:4px;font-family:var(--font)}
+.chip{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--ok-bg);font-weight:500;white-space:nowrap}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.manual{background:var(--sunk);color:var(--fg)}
+.nudge{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ang{font-size:12px;color:var(--muted)}
+.cal{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cal input{width:96px;padding:5px 8px}
+.row.eye>.field{flex:1 1 84px}
+.sumgrid{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px 12px;font-size:13px;align-items:baseline}
+.sumgrid .n{font-family:var(--num);font-variant-numeric:tabular-nums;text-align:right}
+.check{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--fg);letter-spacing:0}
+.check input{width:20px;height:20px}
+.savebar{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.msg{font-size:13px;margin:0;min-height:1.6em}
+.msg.ok{color:var(--accent)} .msg.bad{color:var(--bad)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:500}
+td.n{font-family:var(--num);font-variant-numeric:tabular-nums;text-align:right}
+tr:last-child td{border-bottom:0}
+.empty{padding:22px 14px;color:var(--muted);text-align:center;line-height:1.7}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:2px 10px 2px 8px;font-weight:600}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;border:1px solid var(--muted)}
+.scalegrid{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
+.scalegrid input{padding:5px 8px}
+details summary{cursor:pointer;font-weight:600}
+@media (min-width:520px){ .dials{grid-template-columns:1fr} .dial{grid-template-columns:160px 1fr} .dial canvas.mini{width:160px;height:160px} }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ガス貯槽点検</h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-inspect" aria-selected="true" data-view="inspect">点検</button>
+      <button role="tab" id="tab-log" aria-selected="false" data-view="log">記録</button>
+      <button role="tab" id="tab-setup" aria-selected="false" data-view="setup">設定</button>
+    </div>
+  </header>
+
+  <section id="view-inspect">
+    <div class="row">
+      <div class="field"><label for="tankSel">タンク</label><select id="tankSel"></select></div>
+      <div class="field"><label for="person">点検者</label><input type="text" id="person" placeholder="氏名" autocomplete="name"></div>
+    </div>
+    <div class="modes" role="group" aria-label="撮り方">
+      <button id="modeSingle" aria-pressed="true">1つずつ撮る</button>
+      <button id="modeMulti" aria-pressed="false">3つまとめて撮る</button>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="shoot">
+      <label class="btn primary" for="fileCam" id="camLabel">写真を撮る</label>
+      <label class="btn" for="filePick">写真を選ぶ</label>
+      <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="filePick" accept="image/*" hidden>
+    </div>
+    <p class="msg" id="findMsg" role="status"></p>
+    <p class="hint" id="shootHint"></p>
+    <div class="photo" id="photoBox">
+      <canvas id="photo" width="900" height="1200"></canvas>
+      <svg id="overlay" viewBox="0 0 900 1200" preserveAspectRatio="none" aria-label="メーター位置"></svg>
+      <span class="badge" id="photoBadge" hidden>サンプル写真</span>
+    </div>
+    <div class="empty card" id="photoEmpty" hidden></div>
+    <p class="hint" id="refindWrap">輪がずれているときは、輪の中を引くと移動、右下の丸を引くと大きさが変わります。<button class="btn small" id="refind">もう一度自動で探す</button></p>
+    <div class="dials" id="dials"></div>
+    <div class="savebar">
+      <div class="lab">目視で読んだ値（検証用・任意）</div>
+      <div class="row eye">
+        <div class="field"><label for="eye-level">残量 %</label><input type="number" step="any" inputmode="decimal" id="eye-level"></div>
+        <div class="field"><label for="eye-temp">温度 ℃</label><input type="number" step="any" inputmode="decimal" id="eye-temp"></div>
+        <div class="field"><label for="eye-press">圧力 MPa</label><input type="number" step="any" inputmode="decimal" id="eye-press"></div>
+      </div>
+      <p class="hint">メーターを直接見て読んだ値を入れると、アプリの自動読み取りとの差が記録されます。写真を見て入れるのではなく、現地の目視値を入れてください。</p>
+      <div class="field"><label for="note">メモ（任意）</label><input type="text" id="note" placeholder="異常・気づきがあれば"></div>
+      <button class="btn primary" id="saveBtn">この数値で記録する</button>
+      <p class="msg" id="saveMsg" role="status"></p>
+    </div>
+  </section>
+
+  <section id="view-log" hidden>
+    <div class="row">
+      <button class="btn" id="csvBtn">CSVで保存</button>
+      <button class="btn" id="copyBtn">表をコピー</button>
+      <button class="btn" id="jsonBtn">検証データを保存（写真つき）</button>
+    </div>
+    <p class="msg" id="logMsg" role="status"></p>
+    <div class="card" id="verifyCard" hidden><h2>目視値との差と自動補正</h2><p class="hint">差は「自動読み取り − 目視」。同じタンク・同じメーターの目視値が3件たまると自動補正が始まります。「補正後の見込み」は、各記録を他の記録だけで作った補正で読み直したときの誤差です。</p><div class="sumgrid" id="verifySum"></div></div>
+    <div class="tablewrap" id="logTable"></div>
+    <p class="hint">記録はこの端末のブラウザ内に保存されます。他の人の端末とは共有されません。定期的にCSVで保存してください。</p>
+  </section>
+
+  <section id="view-setup" hidden>
+    <div class="card">
+      <h2>タンク</h2>
+      <div id="tankList"></div>
+      <div class="row">
+        <div class="field"><label for="newTank">タンク名を追加</label><input type="text" id="newTank" placeholder="例：2号タンク"></div>
+        <button class="btn" id="addTank">追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>自動補正</h2>
+      <p class="hint">目視値つきの記録から、タンクとメーターごとの読み取りのずれを求めて自動で打ち消します。3件たまると始まり、記録が増えるほど安定します。たまに大きく外れた記録は補正の計算から外します。</p>
+      <label class="check"><input type="checkbox" id="autoCorr"> 自動補正を使う</label>
+      <label class="check"><input type="checkbox" id="keepCrops"> 検証用に、メーターの切り抜き画像を記録に残す</label>
+      <p class="hint">切り抜きは新しい60件分だけ残し、古い記録からは自動で消します。写真そのものは保存しません。</p>
+      <div class="row"><div class="field"><label for="corrTank">やり直すタンク</label><select id="corrTank"></select></div><button class="btn small danger" id="corrReset">これまでの目視値を補正に使わない</button></div>
+      <p class="msg" id="corrMsg" role="status"></p>
+    </div>
+    <div class="card">
+      <h2>目盛りの対応表</h2>
+      <p class="hint">針の角度（真上を0°として時計回り）と数値の対応です。「点検」画面の各メーターにある「目盛りを登録する」で登録すると、ここに追加されます。</p>
+      <div class="field"><label for="setupTank">対象タンク</label><select id="setupTank"></select></div>
+      <div id="scaleEditors"></div>
+      <button class="btn small" id="resetScale">このタンクの対応表を初期値に戻す</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+var SAMPLE = '';   // no sample photo in the shared build
+var KEY = 'gasTenken.v1';
+var GAUGES = [
+  {key:'level', label:'残量', name:'残量計', unit:'%',  kind:'arc', mode:'dark',  digits:0, color:'var(--ring-level)'},
+  {key:'temp',  label:'温度', name:'温度計', unit:'℃', kind:'tick', mode:'light', digits:0, color:'var(--ring-temp)'},
+  {key:'press', label:'圧力', name:'圧力計', unit:'MPa', kind:'arc', mode:'dark', digits:1, color:'var(--ring-press)'}
+];
+// [value, clock angle in degrees, clockwise from straight up; increasing]
+var DEFAULT_SCALES = {
+  // measured from the tick marks of two different tanks' gauges (they agree within 0.5 degrees)
+  level:[[5,250.9],[10,273.2],[15,291.5],[20,306],[25,317.5],[30,327.6],[40,347.6],[50,363.8],[60,380],[70,401.3],[75,412],[80,423.9],[85,439.1],[90,457.2],[95,478.7]],
+  temp:[[-20,212.5],[-10,242.5],[0,272.5],[10,302.5],[20,332.5],[30,362.5],[40,392.5],[50,422.5],[60,452.5],[70,482.5],[80,512.5]],
+  press:[[0,225],[0.5,263.6],[1,302.1],[1.5,340.7],[2,379.3],[2.5,417.9],[3,456.4],[3.5,495]]
+};
+var DEFAULT_LAYOUT = { level:{x:.131,y:.358,r:.058}, temp:{x:.597,y:.626,r:.088}, press:{x:.795,y:.210,r:.092} };
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function newTank(name){ return {id:'t'+Date.now().toString(36)+Math.floor(Math.random()*1e4), name:name, scales:clone(DEFAULT_SCALES), layout:clone(DEFAULT_LAYOUT)}; }
+var store = {tanks:[newTank('タンク1')], records:[], person:'', lastTank:''};
+try{ var raw = localStorage.getItem(KEY); if(raw){ var p = JSON.parse(raw); if(p && p.tanks && p.tanks.length) store = p; } }catch(e){}
+// Tanks saved by an earlier version still carry that version's built-in scale tables: swap in the current ones, unless the user edited them.
+(function(){
+  var OLD = { level:['[[5,249.9],[10,271.5],[20,305],[30,327.5],[40,347.8],[50,363.7],[60,381],[70,401],[80,422.4],[85,439.7],[90,455.9],[95,477.5]]'],
+              temp:['[[-20,212],[-10,241.6],[0,271.2],[10,300.8],[20,330.4],[30,360],[40,389.6],[50,419.2],[60,448.8],[70,478.4],[80,508]]'] };
+  store.tanks.forEach(function(t){ if(!t.scales) t.scales = clone(DEFAULT_SCALES);
+    for(var k in OLD){ if(!t.scales[k] || OLD[k].indexOf(JSON.stringify(t.scales[k]))>=0) t.scales[k] = clone(DEFAULT_SCALES[k]); } });
+})();
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); return true; }catch(e){ return false; } }
+if(raw) persist();
+
+var $ = function(id){ return document.getElementById(id); };
+var work = document.createElement('canvas');   // analysis copy of the photo, long side <= 1600px
+var wctx = work.getContext('2d', {willReadFrequently:true});
+var pix = null;                                 // ImageData of work
+var isSample = false;
+var circles = {};                               // key -> {x,y,r} in work px
+var autoAngle = {}, moved = {}, photoName = '';
+var reads = {};                                 // key -> {angle, conf, src:'auto'|'manual'}
+
+function tank(){ return store.tanks.filter(function(t){return t.id===$('tankSel').value;})[0] || store.tanks[0]; }
+
+/* ---------- scale maths ---------- */
+function norm360(a){ return ((a%360)+360)%360; }
+function valueFromAngle(points, angle){
+  var pts = points.slice().sort(function(a,b){return a[1]-b[1];});
+  if(pts.length<2) return {value:NaN, out:true};
+  var a0 = pts[0][1], span = pts[pts.length-1][1]-a0;
+  var rel = norm360(angle - a0), out = false;
+  if(rel > span){ out = true; if(rel - span > (360-span)/2) rel -= 360; }
+  var i = 0;
+  if(rel <= 0) i = 0; else { for(i=0;i<pts.length-2;i++){ if(rel <= pts[i+1][1]-a0) break; } }
+  var p = pts[i], q = pts[i+1];
+  var t = (rel - (p[1]-a0)) / (q[1]-p[1]);
+  return {value: p[0] + t*(q[0]-p[0]), out: out && Math.abs(rel<0?rel:rel-span) > 2};
+}
+
+function angleFromValue(points, v){
+  var pts = points.slice().sort(function(a,b){return a[0]-b[0];}); if(pts.length<2) return NaN;
+  var i = 0; for(i=0;i<pts.length-2;i++){ if(v <= pts[i+1][0]) break; }
+  var p = pts[i], q = pts[i+1]; if(q[0]===p[0]) return NaN;
+  return p[1] + (v-p[0])/(q[0]-p[0])*(q[1]-p[1]);
+}
+/* ---------- self-correction from visual readings ---------- */
+// For one tank and one meter: how far (in needle degrees) the automatic reading sits from the visually read value, over the saved records.
+function corrSamples(t, key, skipId){
+  var sc = t.scales[key], out = [];
+  store.records.forEach(function(r){
+    if(r.id===skipId || !(r.tankId ? r.tankId===t.id : r.tank===t.name)) return;
+    if(t.corrFrom && r.ts<t.corrFrom) return;
+    if(!r.eye || !isFinite(r.eye[key])) return;
+    var a = r.autoAng && isFinite(r.autoAng[key]) ? r.autoAng[key] : (r.auto && isFinite(r.auto[key]) ? angleFromValue(sc, r.auto[key]) : NaN), tg = angleFromValue(sc, r.eye[key]);
+    if(isFinite(a) && isFinite(tg)) out.push({id:r.id, a:a, eye:r.eye[key], d:((tg-a+540)%360)-180});
+  });
+  return out;
+}
+function corrFrom(samples){
+  if(samples.length<3) return {deg:0, n:0, out:0, have:samples.length};
+  var ds = samples.map(function(x){return x.d;}).sort(function(a,b){return a-b;}), med = ds[ds.length>>1];
+  var keep = ds.filter(function(d){ return Math.abs(d-med)<=8; }), m = 0; keep.forEach(function(d){ m += d; });
+  return {deg:m/keep.length, n:keep.length, out:ds.length-keep.length, have:samples.length};
+}
+function corrFor(t, key){ return store.autoCorr===false ? {deg:0, n:0, out:0, have:0, off:true} : corrFrom(corrSamples(t, key)); }
+
+/* ---------- needle detection ---------- */
+var full = document.createElement('canvas');    // sharp copy of the photo (long side <= 3200px) that the needles are read from
+var fpix = null, FS = 1;                         // its pixels, and its scale relative to `work`
+function needleness(x, y, mode){                 // x,y in work px
+  x = Math.round(x*FS); y = Math.round(y*FS);
+  if(x<0||y<0||x>=fpix.width||y>=fpix.height) return 0;
+  var i = (y*fpix.width + x)*4, d = fpix.data, r=d[i], g=d[i+1], b=d[i+2];
+  return mode==='light' ? Math.min(r,g,b) : 255 - (0.3*r+0.59*g+0.11*b);
+}
+// A dial seen at an angle is an ellipse: c.q = short/long axis, c.phi = direction of the long axis.
+// toImg maps an offset on the flat dial (radius c.r) to the photo; toDial is the reverse.
+function toImg(c, dx, dy){
+  var q = c.q||1; if(q>0.999) return [c.x+dx, c.y+dy];
+  var cs = Math.cos(c.phi), sn = Math.sin(c.phi), u = dx*cs+dy*sn, v = (-dx*sn+dy*cs)*q;
+  return [c.x+u*cs-v*sn, c.y+u*sn+v*cs];
+}
+function detectNeedle(c, mode){
+  var N = 720, NR = 26, R0 = .28, R1 = .78, LAT = [-.022, 0, .022];
+  var s = new Float32Array(N), vals = new Float32Array(NR), k, j, l, p;
+  var num = function(a,b){return a-b;};
+  for(k=0;k<N;k++){
+    var th = k*2*Math.PI/N, sx = Math.sin(th), sy = -Math.cos(th), px = Math.cos(th), py = Math.sin(th);
+    for(j=0;j<NR;j++){
+      var rr = (R0 + (R1-R0)*j/(NR-1))*c.r, best = 0;
+      for(l=0;l<3;l++){ var o = LAT[l]*c.r; p = toImg(c, sx*rr+px*o, sy*rr+py*o); var v = needleness(p[0], p[1], mode); if(v>best) best=v; }
+      vals[j] = best;
+    }
+    var sorted = Array.prototype.slice.call(vals).sort(num);
+    s[k] = sorted[Math.floor(NR*.2)];
+  }
+  var sm = new Float32Array(N);
+  for(k=0;k<N;k++){ var acc=0; for(j=-2;j<=2;j++) acc += s[(k+j+N)%N]; sm[k]=acc/5; }
+  var bi = 0; for(k=1;k<N;k++) if(sm[k]>sm[bi]) bi=k;
+  var med = Array.prototype.slice.call(sm).sort(num)[N>>1];
+  var second = 0; for(k=0;k<N;k++){ var dist = Math.min((k-bi+N)%N,(bi-k+N)%N); if(dist>30 && sm[k]>second) second = sm[k]; }
+  var wsum=0, asum=0; for(j=-6;j<=6;j++){ var w = Math.max(0, sm[(bi+j+N)%N]-med); wsum+=w; asum+=w*j; }
+  var angle = (bi + (wsum?asum/wsum:0))*360/N;
+  var conf = (sm[bi]-med) > 1 ? (sm[bi]-second)/(sm[bi]-med) : 0;
+  // Fit a straight line along the needle, a few rounds, each starting from the last line. Its direction is the reading,
+  // so a ring that sits off the pivot (a deep-set dial seen from above) no longer tilts the result.
+  var ang = angle, ox = 0, oy = 0, it, u;
+  for(it=0; it<4; it++){
+    var t0 = ang*Math.PI/180, ax = Math.sin(t0), ay = -Math.cos(t0), bx = Math.cos(t0), by = Math.sin(t0), pts = [];
+    for(j=0;j<24;j++){
+      var rho = 0.3 + 0.5*j/23, us = [], vs = [];
+      for(u=-0.11; u<=0.1101; u+=0.006){ p = toImg(c, (ox+ax*rho+bx*u)*c.r, (oy+ay*rho+by*u)*c.r); us.push(u); vs.push(needleness(p[0], p[1], mode)); }
+      var srt = vs.slice().sort(num), md = srt[srt.length>>1], mx = srt[srt.length-1]; if(mx-md < 14) continue;
+      var thr = md + 0.5*(mx-md), W = 0, U = 0; for(l=0;l<vs.length;l++){ var ww = Math.max(0, vs[l]-thr); W += ww; U += ww*us[l]; }
+      if(W>0) pts.push([rho, U/W]);
+    }
+    var round, alpha = 0, beta = 0, ok = pts.length>=9;
+    for(round=0; ok && round<4; round++){
+      var n=pts.length, sr=0, su=0, srr=0, sru=0; pts.forEach(function(q){ sr+=q[0]; su+=q[1]; srr+=q[0]*q[0]; sru+=q[0]*q[1]; });
+      var den = n*srr-sr*sr; if(Math.abs(den)<1e-9){ ok=false; break; }
+      beta = (n*sru-sr*su)/den; alpha = (su-beta*sr)/n;
+      var res = pts.map(function(q){ return Math.abs(q[1]-alpha-beta*q[0]); }), cutoff = Math.max(0.012, res.slice().sort(num)[Math.floor(n*0.6)]*1.5);
+      var keep = pts.filter(function(q, qi){ return res[qi] < cutoff; }); if(keep.length<9){ ok = false; break; } if(keep.length===n) break; pts = keep;
+    }
+    if(!ok) break;
+    var dl = Math.atan(beta)*180/Math.PI; if(Math.abs(angDiff(ang+dl, angle)) > 22) break;
+    ang += dl; ox += bx*alpha; oy += by*alpha;
+    if(Math.abs(dl)<0.2 && Math.abs(alpha)<0.004) break;
+  }
+  // Which end is the tip? The pointer side of every needle here is longer than its counterweight side, so measure both.
+  var eT = needleReach(c, ang, mode, ox, oy), eB = needleReach(c, ang+180, mode, ox, oy), flipped = false;
+  if(eB.len > 1.4*eT.len && eB.len > 0.45 && eT.thr > 0){ ang += 180; flipped = true; }
+  return {angle:norm360(ang), conf:conf, ox:ox, oy:oy, reach:flipped ? eB.len : eT.len, flipped:flipped};
+}
+// How far the needle runs from the pivot along clock angle `ang`, as a fraction of c.r.
+function needleReach(c, ang, mode, ox, oy){
+  var t0 = ang*Math.PI/180, ax = Math.sin(t0), ay = -Math.cos(t0), bx = Math.cos(t0), by = Math.sin(t0), ts = [], ds = [], t, i;
+  var at = function(tt, u){ var p = toImg(c, (ox+ax*tt+bx*u)*c.r, (oy+ay*tt+by*u)*c.r); return needleness(p[0], p[1], mode); };
+  for(t=0.14; t<=1.5; t+=0.012){ var v = Math.max(at(t,-0.012), at(t,0), at(t,0.012)), bg = [at(t,-0.14), at(t,-0.1), at(t,0.1), at(t,0.14)].sort(function(a,b){return a-b;}); ts.push(t); ds.push(v-(bg[1]+bg[2])/2); }
+  var core = ds.filter(function(d, k){ return ts[k]>=0.2 && ts[k]<=0.45; }).sort(function(a,b){return a-b;}), ref = core.length ? core[core.length>>1] : 0, thr = Math.max(12, ref*0.45);
+  var last = 0, gap = 0;
+  for(i=0;i<ts.length;i++){ if(ds[i]>thr){ last = ts[i]; gap = 0; } else if(++gap>5) break; }
+  return {len:last, thr:ref>12 ? thr : 0};
+}
+
+/* ---------- scale ring: centre, radius and both ends of the printed scale ---------- */
+function kasa(P, cx, cy){
+  var n=P.length, sx=0,sy=0,sxx=0,syy=0,sxy=0,sxz=0,syz=0,sz=0, i;
+  for(i=0;i<n;i++){ var x=P[i][0]-cx, y=P[i][1]-cy, z=x*x+y*y; sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;sxz+=x*z;syz+=y*z;sz+=z; }
+  var m=[[sxx,sxy,sx,sxz],[sxy,syy,sy,syz],[sx,sy,n,sz]], p, q, w;
+  for(p=0;p<3;p++){ var piv=m[p][p]; if(Math.abs(piv)<1e-9) return null; for(w=p;w<4;w++) m[p][w]/=piv; for(q=0;q<3;q++){ if(q!==p){ var f=m[q][p]; for(w=p;w<4;w++) m[q][w]-=f*m[p][w]; } } }
+  var fx=m[0][3]/2, fy=m[1][3]/2; return {x:cx+fx, y:cy+fy, r:Math.sqrt(Math.max(1, m[2][3]+fx*fx+fy*fy))};
+}
+// kind 'arc': the scale is drawn along a thin printed arc (pressure, level). kind 'tick': separate tick marks, no arc (thermometer).
+// Returns the scale circle (work px) and the clock angles of its two ends, measured about that circle's own centre.
+function scaleRing(c0, kind, mode){
+  var c = {x:c0.x, y:c0.y, r:c0.r, q:c0.q||1, phi:c0.phi||0}, NT = 720, pass, k, j, ring = null, on = new Uint8Array(NT);
+  var step = 0.007, num = function(a,b){return a-b;};
+  for(pass=0; pass<4; pass++){
+    var half = pass ? (pass>1 ? 0.06 : 0.1) : 0, lo = ring ? Math.max(0.4, ring.rho-half) : 0.5, hi = ring ? Math.min(1.05, ring.rho+half) : 1.0, NR = Math.round((hi-lo)/step)+1;
+    var V = new Float32Array(NT*NR), M = new Float32Array(NT*NR), RH = new Float32Array(NT), d;
+    for(k=0;k<NT;k++){ var th = k*2*Math.PI/NT, sx = Math.sin(th), sy = -Math.cos(th); for(j=0;j<NR;j++){ var rr = (lo+j*step)*c.r, p = toImg(c, sx*rr, sy*rr); V[k*NR+j] = needleness(p[0], p[1], mode); } }
+    on.fill(0);
+    if(kind==='tick'){
+      // contrast between neighbouring angles: high across tick marks, low on plain dial and on smooth reflections
+      var all = [];
+      for(k=0;k<NT;k++) for(j=0;j<NR;j++){ var mn = 255, mx = 0; for(d=-3;d<=3;d++){ var v = V[((k+d+NT)%NT)*NR+j]; if(v<mn) mn=v; if(v>mx) mx=v; } M[k*NR+j] = mx-mn; if(((k+j)&7)===0) all.push(mx-mn); }
+      all.sort(num); var cthr = Math.max(25, all[Math.floor(all.length*0.9)]*0.4);
+      for(k=0;k<NT;k++){ var last = -1, sum = 0; for(j=0;j<NR;j++){ if(M[k*NR+j]>cthr){ last = j; sum++; } } if(sum>=3){ RH[k] = lo+last*step; on[k] = 1; } }
+      var rs = []; for(k=0;k<NT;k++) if(on[k]) rs.push(RH[k]); if(rs.length<NT*0.12) return null; rs.sort(num);
+      var med = rs[rs.length>>1], tol = [0.1,0.06,0.035,0.03][pass]; for(k=0;k<NT;k++) if(on[k] && Math.abs(RH[k]-med)>tol) on[k] = 0;
+    } else {
+      // follow the thin dark arc from angle to angle, so that an off-centre start (the arc looks wavy) does not lose it
+      var w = 3, weak, tops = [];
+      for(k=0;k<NT;k++){ var best = 0, bj = -1; for(j=w;j<NR-w;j++){ var l = V[k*NR+j]-Math.max(V[k*NR+j-w], V[k*NR+j+w]); M[k*NR+j] = l; if(l>best){ best=l; bj=j; } } tops.push([best,k,bj]); }
+      tops.sort(function(a,b){return b[0]-a[0];}); weak = Math.max(6, tops[Math.floor(NT*0.3)][0]*0.3);
+      var bestN = 0, bestOn = null, bestRH = null, tries = 0, t;
+      for(t=0; t<tops.length && tries<4; t+=Math.floor(NT/9)){ tries++;
+        var k0 = tops[t][1], j0 = tops[t][2], o2 = new Uint8Array(NT), r2 = new Float32Array(NT), n2 = 0, dir;
+        if(j0<0) continue; o2[k0] = 1; r2[k0] = lo+j0*step; n2 = 1;
+        for(dir=-1; dir<=1; dir+=2){ var jc = j0, kk;
+          for(d=1; d<NT; d++){ kk = (k0+dir*d+NT*2)%NT; if(o2[kk]) break; var bl = 0, bjj = -1, jj;
+            for(jj=Math.max(w,jc-2); jj<=Math.min(NR-w-1,jc+2); jj++){ if(M[kk*NR+jj]>bl){ bl = M[kk*NR+jj]; bjj = jj; } }
+            if(bl>weak){ jc = bjj; o2[kk] = 1; r2[kk] = lo+jc*step; n2++; } } }
+        if(n2>bestN){ bestN = n2; bestOn = o2; bestRH = r2; } }
+      if(bestN<NT*0.25) return null; on = bestOn; RH = bestRH;
+    }
+    var P = []; for(k=0;k<NT;k++){ if(on[k]){ var th2 = k*2*Math.PI/NT; P.push(toImg(c, Math.sin(th2)*RH[k]*c.r, -Math.cos(th2)*RH[k]*c.r)); } }
+    var fit = kasa(P, c.x, c.y); if(!fit) return null;
+    var keep = P.filter(function(p3){ return Math.abs(Math.hypot(p3[0]-fit.x,p3[1]-fit.y)-fit.r) < 0.04*c.r; }); if(keep.length < NT*(kind==='tick'?0.12:0.2)) return null;
+    fit = kasa(keep, fit.x, fit.y) || fit;
+    if(Math.hypot(fit.x-c0.x, fit.y-c0.y) > 0.3*c0.r || fit.r < 0.4*c0.r || fit.r > 1.2*c0.r) return null;
+    ring = {rho:fit.r/c.r, r:fit.r, n:keep.length}; c.x = fit.x; c.y = fit.y;
+  }
+  // Walk outward from the sides of the dial until the scale stops: those two places are its ends.
+  var G = 20, end = function(from, dir){ var miss = 0, lastOn = null, kk; for(var s2=0; s2<NT/2; s2++){ kk = (from+dir*s2+NT)%NT; if(on[kk]){ miss = 0; lastOn = kk; } else if(++miss>G) break; } return lastOn==null ? null : lastOn/2; };
+  return {x:c.x, y:c.y, r:ring.r, n:ring.n, a1:end(180, 1), a0:end(540, -1)};
+}
+
+// The level gauge's tick marks are unevenly spaced, so their pattern fits the scale table at only one rotation.
+// Find that rotation: it tells how far the dial is turned in this photo (mounting, or a tilted phone), independent of where the needle is.
+function tickRotation(ring, c0, table){
+  var c = {x:ring.x, y:ring.y, r:ring.r, q:c0.q||1, phi:c0.phi||0}, N = 3000, d = new Float32Array(N), i, j, num = function(a,b){return a-b;};
+  for(i=0;i<N;i++){ var th = (200+i*0.1)*Math.PI/180, sx = Math.sin(th), sy = -Math.cos(th), acc = 0;
+    for(j=0;j<9;j++){ var rr = (0.89+0.075*j/8)*c.r, p = toImg(c, sx*rr, sy*rr); acc += needleness(p[0], p[1], 'dark'); } d[i] = acc/9; }
+  var e = new Float32Array(N), w = 60, buf = [];
+  for(i=0;i<N;i+=5){ buf = Array.prototype.slice.call(d, Math.max(0,i-w), Math.min(N,i+w)).sort(num); var md = buf[buf.length>>1]; for(j=i;j<Math.min(N,i+5);j++) e[j] = d[j]-md; }
+  var sm = new Float32Array(N); for(i=3;i<N-3;i++){ var a = 0; for(j=-3;j<=3;j++) a += e[i+j]; sm[i] = a/7; }
+  var peaks = [];
+  for(i=6;i<N-6;i++){ if(sm[i]<5) continue; var top = true; for(j=-5;j<=5;j++) if(sm[i+j]>sm[i]){ top = false; break; } if(!top) continue;
+    var j0 = i, j1 = i; while(j0>0 && sm[j0]>sm[i]*0.5) j0--; while(j1<N-1 && sm[j1]>sm[i]*0.5) j1++;
+    var ws = 0, as = 0; for(j=j0;j<=j1;j++){ ws += sm[j]; as += sm[j]*(200+j*0.1); }
+    var cen = as/ws; if(!peaks.length || cen-peaks[peaks.length-1]>2) peaks.push(cen); }
+  var T = table.map(function(p){ return p[1]; }), best = {s:0, d:0}, second = 0, dl, scoreAt = function(dd){ var s2 = 0; T.forEach(function(t){ var m = 9; peaks.forEach(function(pk){ var x = Math.abs(pk-(t+dd)); if(x<m) m = x; }); if(m<1.2) s2 += 1-m/1.2; }); return s2; };
+  var scores = []; for(dl=-20; dl<=20.001; dl+=0.1){ var sc = scoreAt(dl); scores.push([dl, sc]); if(sc>best.s) best = {s:sc, d:dl}; }
+  scores.forEach(function(q){ if(Math.abs(q[0]-best.d)>3 && q[1]>second) second = q[1]; });
+  var res = [], n = 0; T.forEach(function(t){ var m = 9, mv = 0; peaks.forEach(function(pk){ var x = pk-(t+best.d); if(Math.abs(x)<Math.abs(m)){ m = x; } }); if(Math.abs(m)<1.2){ res.push(m); n++; } });
+  if(n < Math.max(8, T.length*0.55) || best.s < second*1.25) return null;
+  var mean = 0; res.forEach(function(x){ mean += x; }); return {deg:best.d+mean/n, n:n, of:T.length};
+}
+
+/* ---------- gauge finder ---------- */
+function lumAt(x, y){
+  x = Math.round(x); y = Math.round(y);
+  if(x<0||y<0||x>=pix.width||y>=pix.height) return -1;
+  var i = (y*pix.width+x)*4, d = pix.data; return 0.3*d[i]+0.59*d[i+1]+0.11*d[i+2];
+}
+// Fit a circle to the brightness step around (c.x,c.y,c.r). sign=+1: bright inside, dark outside; -1: the reverse.
+function refineCircle(c, sign, skipBottom){
+  var cx = c.x, cy = c.y, r = c.r, NA = 96, inl = 0, pass, a, t;
+  for(pass=0; pass<3; pass++){
+    var P = [], seen = 0;
+    for(a=0;a<NA;a++){
+      var th = a*2*Math.PI/NA, ux = Math.cos(th), uy = Math.sin(th), best = 0, bt = -1;
+      if(skipBottom && uy>0.64) continue;
+      var t0 = r*(pass?0.88:0.72), t1 = r*(pass?1.12:1.32);
+      if(lumAt(cx+ux*r,cy+uy*r) >= 0) seen++;
+      for(t=t0; t<=t1; t+=1){
+        var i1 = lumAt(cx+ux*(t-3),cy+uy*(t-3)), i2 = lumAt(cx+ux*(t-1.5),cy+uy*(t-1.5)), o1 = lumAt(cx+ux*(t+1.5),cy+uy*(t+1.5)), o2 = lumAt(cx+ux*(t+3),cy+uy*(t+3));
+        if(i1<0||o2<0) continue;
+        var s = sign*((i1+i2)-(o1+o2))/2; if(s<12) continue; var wq = (t-r)/(0.13*r); s *= Math.exp(-wq*wq); if(s>best){ best=s; bt=t; }
+      }
+      if(bt>0) P.push([cx+ux*bt, cy+uy*bt]);
+    }
+    if(P.length<NA*0.3) return null;
+    var fit = null, it;
+    for(it=0; it<3; it++){
+      var n=P.length, sx=0,sy=0,sxx=0,syy=0,sxy=0,sxz=0,syz=0,sz=0, i;
+      for(i=0;i<n;i++){ var x=P[i][0]-cx, y=P[i][1]-cy, z=x*x+y*y; sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;sxz+=x*z;syz+=y*z;sz+=z; }
+      var m=[[sxx,sxy,sx,sxz],[sxy,syy,sy,syz],[sx,sy,n,sz]], p, q, w;
+      for(p=0;p<3;p++){ var piv=m[p][p]; if(Math.abs(piv)<1e-9) return null; for(w=p;w<4;w++) m[p][w]/=piv; for(q=0;q<3;q++){ if(q!==p){ var f=m[q][p]; for(w=p;w<4;w++) m[q][w]-=f*m[p][w]; } } }
+      var A=m[0][3], B=m[1][3], C=m[2][3], fx=A/2, fy=B/2, fr=Math.sqrt(Math.max(1,C+fx*fx+fy*fy));
+      fit = {x:cx+fx, y:cy+fy, r:fr};
+      var keep = P.filter(function(pt){ return Math.abs(Math.hypot(pt[0]-fit.x, pt[1]-fit.y)-fit.r) < fit.r*0.05; });
+      inl = keep.length/Math.max(NA*0.5, seen); if(keep.length<NA*0.3) return null; P = keep;
+    }
+    if(fit.r < r*0.6 || fit.r > r*1.5) return null;
+    cx = fit.x; cy = fit.y; r = fit.r;
+  }
+  return {x:cx, y:cy, r:r, inl:Math.min(1,inl)};
+}
+// Fit an ellipse to the brightness step around circle c (work px). Returns centre, long half-axis a, ratio q = b/a, and the long-axis direction phi.
+function fitEllipse(c, sign){
+  var NA = 120, cur = null, pass, a, t, inl = 0;
+  var radiusAt = function(th){ if(!cur) return c.r; var ct = Math.cos(th-cur.phi), st = Math.sin(th-cur.phi); return cur.a*cur.q/Math.sqrt(cur.q*cur.q*ct*ct+st*st); };
+  for(pass=0; pass<4; pass++){
+    var cx = cur?cur.x:c.x, cy = cur?cur.y:c.y, P = [];
+    for(a=0;a<NA;a++){
+      var th = a*2*Math.PI/NA, ux = Math.cos(th), uy = Math.sin(th), r0 = radiusAt(th), best = 0, bt = -1;
+      var t0 = r0*(pass?0.9:0.66), t1 = r0*(pass?1.1:1.34), sig = (pass?0.06:0.3)*r0;
+      for(t=t0; t<=t1; t+=1){
+        var i1 = lumAt(cx+ux*(t-3),cy+uy*(t-3)), i2 = lumAt(cx+ux*(t-1.5),cy+uy*(t-1.5)), o1 = lumAt(cx+ux*(t+1.5),cy+uy*(t+1.5)), o2 = lumAt(cx+ux*(t+3),cy+uy*(t+3));
+        if(i1<0||o2<0) continue;
+        var s = sign*((i1+i2)-(o1+o2))/2; if(s<12) continue; var wq = (t-r0)/sig; s *= Math.exp(-wq*wq); if(s>best){ best=s; bt=t; }
+      }
+      if(bt>0) P.push([(cx+ux*bt-c.x)/c.r, (cy+uy*bt-c.y)/c.r]);
+    }
+    if(P.length<NA*0.45) return null;
+    var it, fit = null;
+    for(it=0; it<3; it++){
+      // least squares for A x^2 + B xy + C y^2 + D x + E y = 1
+      var m = [], i, j2, k2; for(i=0;i<5;i++){ m.push([0,0,0,0,0,0]); }
+      P.forEach(function(p){ var row = [p[0]*p[0], p[0]*p[1], p[1]*p[1], p[0], p[1]]; for(i=0;i<5;i++){ for(j2=0;j2<5;j2++) m[i][j2] += row[i]*row[j2]; m[i][5] += row[i]; } });
+      for(i=0;i<5;i++){ var pv = i; for(k2=i+1;k2<5;k2++) if(Math.abs(m[k2][i])>Math.abs(m[pv][i])) pv = k2; var tmp = m[i]; m[i] = m[pv]; m[pv] = tmp;
+        if(Math.abs(m[i][i])<1e-12) return null; for(k2=0;k2<5;k2++){ if(k2!==i){ var f = m[k2][i]/m[i][i]; for(j2=i;j2<6;j2++) m[k2][j2] -= f*m[i][j2]; } } }
+      var A = m[0][5]/m[0][0], B = m[1][5]/m[1][1], C = m[2][5]/m[2][2], D = m[3][5]/m[3][3], E = m[4][5]/m[4][4];
+      var det = 4*A*C-B*B; if(det<=0) return null;
+      var x0 = (-2*C*D+B*E)/det, y0 = (-2*A*E+B*D)/det, F = 1 + A*x0*x0 + B*x0*y0 + C*y0*y0;
+      var tr = A+C, df = Math.sqrt((A-C)*(A-C)+B*B), l1 = (tr-df)/2, l2 = (tr+df)/2; if(l1<=0||F<=0) return null;
+      fit = {x0:x0, y0:y0, a:Math.sqrt(F/l1), b:Math.sqrt(F/l2), phi:0.5*Math.atan2(B, A-C)+Math.PI/2, A:A, B:B, C:C, F:F};
+      var keep = P.filter(function(p){ var dx = p[0]-x0, dy = p[1]-y0; return Math.abs(Math.sqrt((A*dx*dx+B*dx*dy+C*dy*dy)/F)-1) < 0.04; });
+      inl = keep.length/NA; if(keep.length<NA*0.45) return null; P = keep;
+    }
+    cur = {x:c.x+fit.x0*c.r, y:c.y+fit.y0*c.r, a:fit.a*c.r, q:fit.b/fit.a, phi:fit.phi};
+    if(cur.q<0.55 || cur.a<0.8*c.r || cur.a>1.4*c.r || Math.hypot(cur.x-c.x,cur.y-c.y)>0.25*c.r) return null;
+  }
+  cur.inl = inl; return cur;
+}
+// Level gauge, one-meter photo: look for the printed scale itself. Try starting circles around the middle of the photo; wherever a
+// scale arc is found whose tick marks fit the scale table, that is the dial, whatever the rim, glare or shadows look like.
+function findLevelByScale(){
+  var W = work.width, H = work.height, m = Math.min(W, H), table = tank().scales.level.slice().sort(function(a,b){return a[1]-b[1];}), best = null, tries = [];
+  if(table.length<10) return null;
+  [0.26, 0.36, 0.18, 0.12].forEach(function(rf){ var r = rf*m, st = 0.3*r, n = Math.ceil(0.25*W/st), gx, gy;
+    for(gy=-n; gy<=n; gy++) for(gx=-n; gx<=n; gx++) tries.push({x:W/2+gx*st, y:H/2+gy*st, r:r, d:Math.hypot(gx,gy)*st + (rf===0.26 ? 0 : rf===0.12 ? W : 0.05*W)}); });
+  tries.sort(function(a,b){return a.d-b.d;});
+  var t0 = Date.now();
+  for(var i=0; i<tries.length; i++){
+    if((i&7)===0 && Date.now()-t0 > 2000) break;   // keep the wait short on a phone; the general search takes over
+    var t = tries[i], ring = null, tr = null;
+    try{ ring = scaleRing({x:t.x, y:t.y, r:t.r, q:1, phi:0}, 'arc', 'dark'); if(ring) tr = tickRotation(ring, {q:1, phi:0}, table); }catch(e){ tr = null; }
+    if(tr && tr.n>=11 && (!best || tr.n>best.n)){ best = {x:ring.x, y:ring.y, r:ring.r/0.88, q:1, phi:0, inl:1, n:tr.n}; if(tr.n>=12) break; }
+  }
+  return best;
+}
+function findGauges(only){
+  var SW = only ? 120 : 300, k = SW/work.width, SH = Math.round(work.height*k), n = SW*SH;
+  var sc = document.createElement('canvas'); sc.width = SW; sc.height = SH;
+  var c2 = sc.getContext('2d'); c2.imageSmoothingQuality = 'high'; c2.drawImage(work,0,0,SW,SH);
+  var d = c2.getImageData(0,0,SW,SH).data, L0 = new Float32Array(n), L = new Float32Array(n), Y = new Float32Array(n), i, x, y, dx, dy;
+  for(i=0;i<n;i++){ var lm = 0.3*d[i*4]+0.59*d[i*4+1]+0.11*d[i*4+2]; L0[i] = Math.log(1+lm); Y[i] = 100*(d[i*4]-d[i*4+2])/(lm+20); }
+  for(i=0;i<n;i++) L[i] = L0[i];
+  for(y=1;y<SH-1;y++) for(x=1;x<SW-1;x++){ i=y*SW+x; L[i]=(L0[i-SW-1]+L0[i-SW]+L0[i-SW+1]+L0[i-1]+L0[i]+L0[i+1]+L0[i+SW-1]+L0[i+SW]+L0[i+SW+1])/9; }
+  var gx = new Float32Array(n), gy = new Float32Array(n), mg = new Float32Array(n), hist = new Uint32Array(400);
+  for(y=2;y<SH-2;y++) for(x=2;x<SW-2;x++){ i=y*SW+x;
+    gx[i] = L[i-SW+1]+2*L[i+1]+L[i+SW+1]-L[i-SW-1]-2*L[i-1]-L[i+SW-1];
+    gy[i] = L[i+SW-1]+2*L[i+SW]+L[i+SW+1]-L[i-SW-1]-2*L[i-SW]-L[i-SW+1];
+    mg[i] = Math.hypot(gx[i],gy[i]); hist[Math.min(399, (mg[i]*50)|0)]++; }
+  var cut = 0, acc0 = 0; for(i=399;i>=0;i--){ acc0 += hist[i]; if(acc0 > n*0.16){ cut = i/50; break; } } cut = Math.max(cut, 0.35);
+  var rmin = Math.round((only?0.09:0.035)*SW), rmax = Math.round((only?0.46:0.165)*SW), acc = new Float32Array(n), s, r;
+  for(y=2;y<SH-2;y++) for(x=2;x<SW-2;x++){ i=y*SW+x; if(mg[i]<cut) continue;
+    var ux = gx[i]/mg[i], uy = gy[i]/mg[i];
+    for(s=-1;s<=1;s+=2) for(r=rmin;r<=rmax;r++){ var vx = Math.round(x+s*ux*r), vy = Math.round(y+s*uy*r); if(vx>0&&vy>0&&vx<SW-1&&vy<SH-1) acc[vy*SW+vx] += 1/r; } }
+  var acc2 = new Float32Array(n);
+  for(y=3;y<SH-3;y++) for(x=3;x<SW-3;x++){ i=y*SW+x; var a=0; for(dy=-3;dy<=3;dy++) for(dx=-3;dx<=3;dx++) a+=acc[i+dy*SW+dx]*(Math.abs(dx)===3||Math.abs(dy)===3?0.5:1); acc2[i]=a; }
+  var cands = [], t;
+  for(t=0;t<30;t++){ var bi=0; for(i=1;i<n;i++) if(acc2[i]>acc2[bi]) bi=i; if(acc2[bi]<=0) break;
+    var bx = bi%SW, by = (bi/SW)|0; cands.push({x:bx,y:by,v:acc2[bi]});
+    for(dy=-rmin;dy<=rmin;dy++) for(dx=-rmin;dx<=rmin;dx++){ var xx=bx+dx, yy=by+dy; if(xx>=0&&yy>=0&&xx<SW&&yy<SH) acc2[yy*SW+xx]=0; } }
+  var NA = 48, list = {bright:[], temp:[], any:[]};
+  var median = function(v){ if(!v.length) return 0; v.sort(function(a,b){return a-b;}); return v[v.length>>1]; };
+  var disc = function(c, src, q0, q1, R){ var v=[], q, a3; for(q=q0;q<=q1+1e-6;q+=(q1-q0)/5) for(a3=0;a3<32;a3++){ var th=a3*Math.PI/16, px=Math.round(c.x+Math.cos(th)*R*q), py=Math.round(c.y+Math.sin(th)*R*q); if(px>=0&&py>=0&&px<SW&&py<SH) v.push(src[py*SW+px]); } return v; };
+  cands.forEach(function(c){
+    var Lm = [], rr, a2;
+    for(rr=0; rr<=rmax+4; rr++){ var sl=0, cnt=0;
+      for(a2=0;a2<NA;a2++){ var th=a2*2*Math.PI/NA, px=Math.round(c.x+Math.cos(th)*rr), py=Math.round(c.y+Math.sin(th)*rr); if(px<0||py<0||px>=SW||py>=SH) continue; sl+=L[py*SW+px]; cnt++; }
+      Lm.push(cnt>NA*0.55 ? sl/cnt : NaN); }
+    var bestB = {d:0,r:0}, bestD = {d:0,r:0};
+    for(rr=rmin; rr<=rmax; rr++){ var D = Lm[rr-2]-Lm[rr+2]; if(isNaN(D)) continue; if(D>bestB.d) bestB={d:D,r:rr}; if(-D>bestD.d) bestD={d:-D,r:rr}; }
+    c.dbg = [];
+    // Extra dark-inside rims (thermometer body against the tank): every clear step, not only the strongest, because a sunlit face can hide the outer one.
+    var negs = []; for(rr=rmin+1; rr<rmax; rr++){ var Dm = -(Lm[rr-2]-Lm[rr+2]), Dp = -(Lm[rr-3]-Lm[rr+1]), Dn = -(Lm[rr-1]-Lm[rr+3]); if(Dm>=0.22 && Dm>=Dp && Dm>=Dn && Math.abs(rr-bestD.r)>2) negs.push({d:Dm, r:rr, extra:true}); }
+    negs.sort(function(a,b){return b.d-a.d;}); negs = negs.slice(0,3).map(function(x){ return [x,-1]; });
+    [[bestB,1],[bestD,-1]].concat(negs).forEach(function(h){
+      var b = h[0], sign = h[1]; if(only && b.r && b.d>=0.12) list.any.push({x:c.x/k, y:c.y/k, r:b.r/k, s:b.d, sign:sign});
+      if(!b.r || b.d<0.16) return;
+      var inL = disc(c, L0, 0.2, 0.75, b.r), mIn = median(inL.slice()), mean = 0, sd = 0;
+      inL.forEach(function(e){mean+=e;}); mean/=inL.length||1; inL.forEach(function(e){sd+=(e-mean)*(e-mean);}); sd=Math.sqrt(sd/(inL.length||1));
+      var yrel = median(disc(c, Y, 0.2, 0.75, b.r)) - median(disc(c, Y, 2.2, 3.0, b.r));
+      var rimIn = median(disc(c, L0, 0.86, 0.94, b.r));
+      c.dbg.push({sign:sign, r:b.r, d:+b.d.toFixed(2), mIn:+mIn.toFixed(2), sd:+sd.toFixed(2), yrel:yrel|0, rimIn:+rimIn.toFixed(2), out:+median(disc(c, L0, 1.12, 1.3, b.r)).toFixed(2)});
+      var item = {x:c.x/k, y:c.y/k, r:b.r/k, s:b.d, sign:sign, yrel:yrel, two:bestB.d>=0.16&&bestD.d>=0.16};
+      var mOut = median(disc(c, L0, 1.12, 1.3, b.r));
+      if(sign<0 && b.d>=0.22 && mOut-mIn>0.5 && sd>0.08){ var tItem = {x:item.x, y:item.y, r:item.r, sign:-1, s:b.d*(mOut-mIn)}; list.temp.push(tItem); if(b.d>0.4 || b.extra) return; }
+      if(b.extra) return;
+      if(sd<0.1) return;
+      list.bright.push(item);
+    });
+  });
+  var out = {}, used = [], lay = (tank().layout)||DEFAULT_LAYOUT;
+  var prior = function(key, f){ if(only){ var dc = Math.hypot(f.x-work.width/2, f.y-work.height/2)/work.width; return Math.exp(-(dc/0.45)*(dc/0.45)); } var L2 = lay[key]||DEFAULT_LAYOUT[key], dd = Math.hypot(f.x/work.width-L2.x, (f.y-L2.y*work.height)/work.width); return Math.exp(-(dd/0.4)*(dd/0.4)); };
+  var clash = function(f){ return used.some(function(u){ return Math.hypot(u.x-f.x,u.y-f.y) < Math.max(u.r,f.r)*1.2; }); };
+  // Each candidate gets a circle fit and an ellipse fit (a meter seen at an angle is not round).
+  var shape = function(c){
+    var f = refineCircle(c, c.sign), e = fitEllipse(f || {x:c.x, y:c.y, r:c.r}, c.sign), g = null;
+    if(f && f.inl>=0.5) g = {x:f.x, y:f.y, r:f.r, q:1, phi:0, inl:f.inl};
+    if(e && e.inl>=0.6 && (!g || (e.q<0.93 && e.inl>g.inl))) g = {x:e.x, y:e.y, r:e.a, q:e.q, phi:e.phi, inl:e.inl};
+    if(g){ g.f = f && f.inl>=0.5 ? f : null; g.e = e && e.inl>=0.6 ? e : null; }
+    return g;
+  };
+  // Pressure gauge first: white face in a black rim is the most distinctive of the three.
+  var fits = [];
+  list.bright.sort(function(a,b){return b.s-a.s;}).slice(0, only ? 0 : 45).forEach(function(c){
+    var g = shape(c); if(!g) return;
+    var bm = 1, bc = -1, c1 = 0; [0.8,1,1.25].forEach(function(m){ var dn = detectNeedle({x:g.x,y:g.y,r:g.r*m,q:g.q,phi:g.phi},'dark'); if(m===1) c1 = dn.conf; if(dn.conf>bc+0.05){ bc=dn.conf; bm=m; } });
+    g.two = c.two; g.sign = c.sign; g.d = c.s; g.yrel = c.yrel; g.bm = bm; g.qL = c.s*g.inl*g.inl*(0.15+Math.max(0,bc)); g.qP = c.s*g.inl*g.inl*(0.15+c1); fits.push(g);
+  });
+  if(only==='level'){ var byScale = findLevelByScale(); if(byScale){ var oL = {}; oL.level = byScale; return oL; } }
+  if(only){
+    // One meter fills the photo and we know which one it is, so no telling the three apart: among all round outlines, take the large,
+    // well-centred one whose middle carries a needle of the right colour.
+    var gm = gauge(only).mode, pick = null, seen = [];
+    list.any.sort(function(a,b){return b.s-a.s;}).slice(0,48).forEach(function(c){
+      var f = refineCircle(c, c.sign); if(!f || f.inl<0.5) return;
+      if(seen.some(function(u){ return Math.hypot(u.x-f.x,u.y-f.y)<0.03*f.r && Math.abs(u.r-f.r)<0.03*f.r; })) return; seen.push(f);
+      // The printed scale is the best witness that this circle really is the dial: its ring also gives the true centre and size.
+      var ring = null, cc = null, bc = -1;
+      try{ ring = scaleRing({x:f.x, y:f.y, r:f.r, q:1, phi:0}, gauge(only).kind, gm); }catch(e2){ ring = null; }
+      if(ring && ring.r/f.r <= 0.93){ cc = {x:ring.x, y:ring.y, r:ring.r/0.85, q:1, phi:0}; bc = detectNeedle(cc, gm).conf; }
+      else { var bm = 1; [1, 0.84, 1.25, 0.8].forEach(function(m){ var dn = detectNeedle({x:f.x,y:f.y,r:f.r*m,q:1,phi:0}, gm); if(dn.conf>bc+0.05){ bc = dn.conf; bm = m; } }); cc = {x:f.x, y:f.y, r:f.r*bm, q:1, phi:0}; ring = null; }
+      var sc2 = f.inl*f.inl*(0.1+Math.max(0,bc))*(0.1+Math.max(0,bc))*prior(only,f)*(ring ? 0.3+2*ring.n/720 : 0.45*f.r/work.width);
+      if(!pick || sc2>pick.score) pick = {x:cc.x, y:cc.y, r:cc.r, inl:f.inl, conf:bc, score:sc2, ring:!!ring};
+    });
+    var o1 = {}; if(pick && pick.conf>=0.2) o1[only] = {x:pick.x, y:pick.y, r:pick.r, q:1, phi:0, inl:pick.inl};
+    return o1;
+  }
+  var bestP = null;
+  fits.forEach(function(f){ if(f.sign<0 || f.d<0.3) return; var sc2 = f.qP*(f.yrel<12?1:0.4)*prior('press',f); if(!bestP || sc2>bestP.score){ bestP = f; f.score = sc2; } });
+  if(bestP){ used.push({x:bestP.x,y:bestP.y,r:bestP.r}); bestP.mul = 1; out.press = bestP; }
+  // The other two meters sit at a fixed place relative to the pressure gauge on this tank, so look for them there.
+  var expect = function(key){ if(!bestP) return null; var L3 = lay[key]||DEFAULT_LAYOUT[key], Lp = lay.press||DEFAULT_LAYOUT.press, asp = work.height/work.width;
+    return {x:bestP.x+(L3.x-Lp.x)/Lp.r*bestP.r, y:bestP.y+(L3.y-Lp.y)*asp/Lp.r*bestP.r, r:L3.r/Lp.r*bestP.r}; };
+  var near = function(key, g){ var e = expect(key); if(!e) return prior(key, g); var dd = Math.hypot(g.x-e.x, g.y-e.y)/(1.3*bestP.r); return Math.exp(-dd*dd); };
+  var bestT = null, et = expect('temp');
+  list.temp.sort(function(a,b){return b.s-a.s;}).slice(0,10).forEach(function(c){
+    var g = shape(c); if(!g || clash(g)) return;
+    var nc = detectNeedle({x:g.x,y:g.y,r:g.r*TEMP_FACE,q:g.q,phi:g.phi},'light').conf;
+    g.score = c.s*g.inl*g.inl*(0.15+nc)*near('temp',g); g.sign = -1; g.mul = TEMP_FACE; if(!bestT || g.score>bestT.score) bestT = g;
+  });
+  if(et && (!bestT || Math.hypot(bestT.x-et.x, bestT.y-et.y) > 1.5*bestP.r)){
+    // Not found by its outline (strong sun or its own shadow can break the rim): take the roundest spot near the expected place.
+    bestT = null; var ro = et.r/TEMP_FACE, spots = [{x:et.x, y:et.y}];
+    cands.forEach(function(c){ var x2 = c.x/k, y2 = c.y/k; if(Math.hypot(x2-et.x, y2-et.y) < 1.0*bestP.r) spots.push({x:x2, y:y2}); });
+    spots.forEach(function(sp){
+      var f = refineCircle({x:sp.x, y:sp.y, r:ro}, -1), g = f && f.inl>=0.35 ? {x:f.x, y:f.y, r:f.r, inl:f.inl} : {x:sp.x, y:sp.y, r:ro, inl:0.2};
+      if(clash(g)) return;
+      var nc = detectNeedle({x:g.x,y:g.y,r:g.r*TEMP_FACE,q:1,phi:0},'light').conf;
+      g.score = (0.15+nc)*(0.5+g.inl)*near('temp',g); g.q = 1; g.phi = 0; g.f = {x:g.x, y:g.y, r:g.r}; g.e = null; g.sign = -1; g.mul = TEMP_FACE; g.rescued = true;
+      if(!bestT || g.score>bestT.score) bestT = g; });
+  }
+  if(bestT){ used.push({x:bestT.x,y:bestT.y,r:bestT.r}); out.temp = bestT; }
+  var bestL = null;
+  fits.forEach(function(f){ if(f===bestP || clash(f)) return; var sc2 = f.qL*(f.yrel>=12?2.5:1)*(bestP && f.r>0.78*bestP.r ? 0.3 : 1)*(f.two?1:0.3)*near('level',f); if(!bestL || sc2>bestL.scoreL){ bestL = f; f.scoreL = sc2; } });
+  if(bestL){ bestL.mul = bestL.bm; out.level = bestL; }
+  // One tilt for the whole photo, taken from the pressure gauge: its white face against the black rim gives the cleanest outline,
+  // and the three meters sit on the same tank face. Small squashes (under about 20 degrees of tilt) are left alone because the fit is not that precise.
+  var T = null, pe = out.press && out.press.e;
+  var te = out.temp && out.temp.e, dph = te && pe ? Math.abs(pe.phi-te.phi)%Math.PI : 9; if(dph>Math.PI/2) dph = Math.PI-dph;
+  if(pe && te && pe.inl>=0.9 && pe.q<0.9 && dph<0.61 && Math.abs(pe.q-te.q)<0.1) T = {q:pe.q, phi:pe.phi};
+  ['temp','press','level'].forEach(function(k2){ var o = out[k2]; if(!o) return; var r0;
+    if(T){ if(k2==='press'){ o.x = pe.x; o.y = pe.y; r0 = pe.a; } else if(o.f){ o.x = o.f.x; o.y = o.f.y; r0 = o.f.r*2/(1+T.q); } else r0 = o.r; o.q = T.q; o.phi = T.phi; }
+    else { if(o.f){ o.x = o.f.x; o.y = o.f.y; r0 = o.f.r; } else r0 = o.r*(1+o.q)/2; o.q = 1; o.phi = 0; }
+    out[k2] = {x:o.x, y:o.y, r:r0*o.mul, q:o.q, phi:o.phi, inl:o.inl, eq:o.e?+o.e.q.toFixed(2):null, ephi:o.e?Math.round(o.e.phi*180/Math.PI):null, einl:o.e?+o.e.inl.toFixed(2):null};
+  });
+  out._tilt = T;
+  out._dbg = cands.map(function(c){ return {x:(c.x/k)|0, y:(c.y/k)|0, v:+c.v.toFixed(1), h:c.dbg}; });
+  return out;
+}
+var TEMP_FACE = 0.84;   // dial face radius / outer body radius of the thermometer
+function autoPlace(){
+  placeCircles(); moved = {};
+  var found = {}, miss = [];
+  try{ found = findGauges(); }catch(e){ found = {}; }
+  GAUGES.forEach(function(g){ var f = found[g.key]; if(f) circles[g.key] = {x:f.x, y:f.y, r:f.r, q:f.q||1, phi:f.phi||0}; else miss.push(g.label); autoRead(g.key); });
+  var m = $('findMsg');
+  if(m){ m.textContent = miss.length ? miss.join('・')+'のメーターを自動で見つけられませんでした。輪を手で合わせてください。' : '3つのメーターを自動で見つけました。輪がずれていたら手で直してください。'; m.className = 'msg'+(miss.length?' bad':' ok'); }
+  return found;
+}
+
+/* ---------- photo ---------- */
+// One picture context per meter. "3つまとめて撮る" shares one photo between the three; "1つずつ撮る" keeps a small square per meter.
+var ctxs = {}, shot = {}, mode = store.mode==='multi' ? 'multi' : 'single', view = 'level', target = 'level';
+function gauge(key){ return GAUGES.filter(function(g){return g.key===key;})[0]; }
+function setCtx(c){ work = c.work; full = c.full; pix = c.pix; fpix = c.fpix; FS = c.FS; }
+function use(key){ var c = ctxs[key]; if(!c) return false; setCtx(c); return true; }
+function decode(src){ return new Promise(function(res, rej){ var img = new Image(); img.onload = function(){ res(img); }; img.onerror = function(){ rej(new Error('load')); }; img.src = src; }); }
+function photoCtx(img){
+  var mk = function(limit){ var k = Math.min(1, limit/Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth*k); cv.height = Math.round(img.naturalHeight*k);
+    var cx = cv.getContext('2d', {willReadFrequently:true}); cx.drawImage(img, 0, 0, cv.width, cv.height); return {cv:cv, px:cx.getImageData(0,0,cv.width,cv.height)}; };
+  var w = mk(1600), f = mk(3200);
+  return {work:w.cv, full:f.cv, pix:w.px, fpix:f.px, FS:f.cv.width/w.cv.width};
+}
+// Keep only the square around one meter (the big photo is then dropped) and move its ring into that square.
+function cropCtx(key, big, c){
+  setCtx(big);
+  var half = c.r*1.55, sw = 2*half*FS, S = Math.max(240, Math.min(1100, Math.round(sw))), cv = document.createElement('canvas'); cv.width = cv.height = S;
+  var cx = cv.getContext('2d', {willReadFrequently:true}); cx.fillStyle = '#222'; cx.fillRect(0,0,S,S);
+  var sx = (c.x-half)*FS, sy = (c.y-half)*FS, x0 = Math.max(0,sx), y0 = Math.max(0,sy), x1 = Math.min(full.width, sx+sw), y1 = Math.min(full.height, sy+sw), z = S/sw;
+  if(x1>x0 && y1>y0) cx.drawImage(full, x0, y0, x1-x0, y1-y0, (x0-sx)*z, (y0-sy)*z, (x1-x0)*z, (y1-y0)*z);
+  var px = cx.getImageData(0,0,S,S);
+  ctxs[key] = {work:cv, full:cv, pix:px, fpix:px, FS:1};
+  circles[key] = {x:S/2, y:S/2, r:c.r*FS*z, q:1, phi:0};
+}
+function clearSession(){ ctxs = {}; shot = {}; moved = {}; GAUGES.forEach(function(g){ delete reads[g.key]; delete circles[g.key]; delete autoAngle[g.key]; }); isSample = false; view = target = 'level'; photoName = ''; }
+function loadMulti(src, sample){
+  return decode(src).then(function(img){
+    var big = photoCtx(img); clearSession(); GAUGES.forEach(function(g){ ctxs[g.key] = big; }); setCtx(big);
+    isSample = !!sample; if(!sample) GAUGES.forEach(function(g){ shot[g.key] = true; });
+    autoPlace(); refresh(); setMsg('saveMsg','');
+  });
+}
+function loadSingle(src, key){
+  return decode(src).then(function(img){
+    var big = photoCtx(img), g = gauge(key), found = null; window.__big = big;
+    if(isSample) clearSession();
+    setCtx(big);
+    try{ found = findGauges(key)[key] || null; }catch(e){ found = null; }
+    cropCtx(key, big, found || {x:work.width/2, y:work.height/2, r:Math.min(work.width, work.height)*0.3});
+    moved[key] = false; shot[key] = true; autoRead(key);
+    view = key; var nx = GAUGES.filter(function(x){ return !shot[x.key]; })[0]; target = nx ? nx.key : key;
+    setMsg('findMsg', found ? g.name+'を見つけました。緑の線が針に重なっているか確かめてください。' : g.name+'を自動で見つけられませんでした。輪を手で文字盤のふちに合わせてください。', found ? 'ok' : 'bad');
+    refresh(); setMsg('saveMsg','');
+  });
+}
+function loadSample(){
+  if(!SAMPLE){ clearSession(); refresh(); return Promise.resolve(); }
+  return decode(SAMPLE).then(function(img){
+    var big = photoCtx(img); clearSession(); GAUGES.forEach(function(g){ ctxs[g.key] = big; }); setCtx(big); isSample = true;
+    autoPlace();
+    if(mode==='single'){ var cs = clone(circles); GAUGES.forEach(function(g){ cropCtx(g.key, big, cs[g.key]); autoRead(g.key); }); setMsg('findMsg',''); }
+    refresh();
+  });
+}
+function showPhoto(){
+  var key = mode==='multi' ? 'press' : view, has = use(key);
+  $('photoBox').hidden = !has; $('photoEmpty').hidden = has; $('refindWrap').hidden = !has;
+  if(!has){ $('photoEmpty').textContent = mode==='multi' ? '写真を撮ると、ここに3つのメーターが表示されます。' : gauge(view).name+'はまだ撮っていません。メーターが画面いっぱいに入るように、正面から撮ってください。'; return; }
+  var pc = $('photo'); pc.width = work.width; pc.height = work.height; pc.getContext('2d').drawImage(work,0,0);
+  $('overlay').setAttribute('viewBox','0 0 '+work.width+' '+work.height); $('photoBadge').hidden = !isSample;
+}
+function renderSteps(){
+  var box = $('steps'); box.hidden = mode!=='single'; if(mode!=='single') return;
+  box.innerHTML = GAUGES.map(function(g){ var done = !!ctxs[g.key] && !!reads[g.key];
+    return '<button class="step" data-step="'+g.key+'" aria-pressed="'+(g.key===view)+'"><span class="sname"><span class="dot" style="background:'+g.color+'"></span>'+g.name+'</span><span class="sval'+(done?'':' none')+'">'+(done ? fmt(g, reading(g).value)+' '+g.unit : '未撮影')+'</span></button>'; }).join('');
+}
+function refresh(){
+  $('modeSingle').setAttribute('aria-pressed', mode==='single'); $('modeMulti').setAttribute('aria-pressed', mode==='multi');
+  $('camLabel').textContent = mode==='multi' ? '写真を撮る' : gauge(target).name+(shot[target] ? 'を撮り直す' : 'を撮る');
+  $('shootHint').textContent = mode==='multi' ? '3つのメーターが1枚に入るように、正面から撮ってください。' : 'メーターを1つずつ、画面いっぱいに入るように正面から撮ります。上の3つのボタンで、見るメーターと撮り直すメーターを選べます。';
+  $('refind').hidden = mode!=='multi';
+  renderSteps(); showPhoto(); drawOverlay(); renderDials();
+}
+function placeCircles(){
+  if(!use('press')) return;
+  var lay = tank().layout || DEFAULT_LAYOUT;
+  GAUGES.forEach(function(g){ var L = lay[g.key] || DEFAULT_LAYOUT[g.key]; circles[g.key] = {x:L.x*work.width, y:L.y*work.height, r:L.r*work.width, q:1, phi:0}; });
+}
+function rememberLayout(){
+  if(!use('press')) return;
+  var t = tank(); t.layout = {};
+  GAUGES.forEach(function(g){ var c = circles[g.key]; t.layout[g.key] = {x:c.x/work.width, y:c.y/work.height, r:c.r/work.width}; });
+  if(!isSample) persist();
+}
+function angDiff(a, b){ return ((a-b+540)%360)-180; }
+// Read one meter: find the printed scale and its two ends, use them as the zero reference, then read the needle.
+function autoRead(key){
+  if(!use(key) || !circles[key]) return;
+  var g = GAUGES.filter(function(x){return x.key===key;})[0], c = circles[key];
+  c.rot = 0; c.ringOk = false; c.ticks = 0;
+  var pts = tank().scales[key].slice().sort(function(a,b){return a[1]-b[1];}), ring = null;
+  try{ ring = scaleRing(c, g.kind, g.mode); }catch(e){ ring = null; }
+  c.dbg = ring ? [ring.a0, ring.a1, Math.round(ring.x-c.x), Math.round(ring.y-c.y), ring.n] : null;
+  var tr = null; if(ring && key==='level' && pts.length>=10){ try{ tr = tickRotation(ring, c, pts); }catch(e3){ tr = null; } }
+  if(tr){ c.rot = tr.deg; c.ringOk = true; c.ticks = tr.n; if(Math.hypot(ring.x-c.x, ring.y-c.y) < 0.2*c.r){ c.x = ring.x; c.y = ring.y; } }
+  var d = detectNeedle(c, g.mode);
+  if(!c.ringOk && (d.ox||d.oy)){ var sh = toImg({x:0,y:0,r:c.r,q:c.q,phi:c.phi}, d.ox*c.r, d.oy*c.r); c.x += sh[0]; c.y += sh[1]; }
+  autoAngle[key] = d.angle;
+  reads[key] = {angle:d.angle, conf:d.conf, src:'auto'};
+}
+function onFile(e){
+  var f = e.target.files && e.target.files[0]; if(!f) return;
+  var url = URL.createObjectURL(f); photoName = f.name || '';
+  (mode==='multi' ? loadMulti(url, false) : loadSingle(url, target)).catch(function(){ setMsg('saveMsg','写真を読み込めませんでした。別の写真で試してください。','bad'); }).then(function(){ URL.revokeObjectURL(url); });
+  e.target.value = '';
+}
+
+/* ---------- overlay rings ---------- */
+var NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs){ var n = document.createElementNS(NS,name); for(var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+function drawOverlay(){
+  var svg = $('overlay'), has = use(mode==='multi' ? 'press' : view);
+  var u = work.width / (svg.getBoundingClientRect().width || 360);   // work px per CSS px
+  GAUGES.forEach(function(g){
+    var vis = has && (mode==='multi' || g.key===view) && !!circles[g.key], q0;
+    if(ovl[g.key]) for(q0 in ovl[g.key]) ovl[g.key][q0].style.display = vis ? '' : 'none';
+    if(!vis) return;
+    var c = circles[g.key], n = ovl[g.key];
+    if(!n){
+      var col = getComputedStyle(document.documentElement).getPropertyValue('--ring-'+g.key).trim();
+      n = ovl[g.key] = {
+        hit: el('ellipse',{fill:'rgba(255,255,255,0.01)',stroke:'#000','stroke-opacity':.55,'class':'grab','data-g':g.key,'data-h':'move'}),
+        ring: el('ellipse',{fill:'none',stroke:col}),
+        cross: el('path',{stroke:col,fill:'none'}),
+        knobHit: el('circle',{fill:'rgba(255,255,255,0.01)','class':'grab','data-g':g.key,'data-h':'size'}),
+        knob: el('circle',{fill:col,stroke:'#000'}),
+        text: el('text',{'text-anchor':'middle','font-weight':700,fill:col,stroke:'#000','paint-order':'stroke'})
+      };
+      n.text.textContent = g.label;
+      [n.hit,n.ring,n.cross,n.text,n.knob,n.knobHit].forEach(function(e){ svg.appendChild(e); });
+    }
+    var hx = c.x + (c.r+9*u)*Math.SQRT1_2, hy = c.y + (c.r+9*u)*Math.SQRT1_2;
+    var set = function(e, a){ for(var q in a) e.setAttribute(q, a[q]); };
+    var rot = 'rotate('+((c.phi||0)*180/Math.PI)+' '+c.x+' '+c.y+')';
+    set(n.hit,{cx:c.x,cy:c.y,rx:c.r,ry:c.r*(c.q||1),transform:rot,'stroke-width':5*u});
+    set(n.ring,{cx:c.x,cy:c.y,rx:c.r,ry:c.r*(c.q||1),transform:rot,'stroke-width':2.5*u});
+    set(n.cross,{d:'M'+(c.x-7*u)+' '+c.y+'h'+14*u+'M'+c.x+' '+(c.y-7*u)+'v'+14*u,'stroke-width':1.5*u});
+    set(n.knob,{cx:hx,cy:hy,r:11*u,'stroke-width':1.5*u});
+    set(n.knobHit,{cx:hx,cy:hy,r:17*u});
+    set(n.text,{x:c.x,y:c.y-c.r-7*u,'font-size':13*u,'stroke-width':3*u});
+  });
+}
+var drag = null, ovl = {}, rafPending = false;
+function svgPoint(e){ var r = $('overlay').getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*work.width, y:(e.clientY-r.top)/r.height*work.height}; }
+$('overlay').addEventListener('pointerdown', function(e){
+  var t = e.target; if(!t.getAttribute || !t.getAttribute('data-g')) return;
+  if(!use(t.getAttribute('data-g'))) return;
+  var p = svgPoint(e), c = circles[t.getAttribute('data-g')];
+  drag = {key:t.getAttribute('data-g'), h:t.getAttribute('data-h'), dx:p.x-c.x, dy:p.y-c.y, id:e.pointerId};
+  try{ t.setPointerCapture(e.pointerId); }catch(err){}
+  e.preventDefault();
+});
+window.addEventListener('pointermove', function(e){
+  if(!drag || e.pointerId!==drag.id || !use(drag.key)) return; var p = svgPoint(e), c = circles[drag.key];
+  if(drag.h==='move'){ c.x = Math.max(0, Math.min(work.width, p.x-drag.dx)); c.y = Math.max(0, Math.min(work.height, p.y-drag.dy)); }
+  else { c.r = Math.max(20, Math.hypot(p.x-c.x, p.y-c.y) - 9*work.width/($('overlay').getBoundingClientRect().width||360)); }
+  e.preventDefault();
+  if(!rafPending){ rafPending = true; requestAnimationFrame(function(){ rafPending = false; drawOverlay(); if(drag) drawDial(drag.key); }); }
+}, {passive:false});
+function endDrag(e){ if(!drag || (e && e.pointerId!==drag.id)) return; var k = drag.key; drag = null; moved[k] = true; autoRead(k); if(mode==='multi') rememberLayout(); renderSteps(); drawOverlay(); renderDials(); }
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
+/* ---------- dial read-outs ---------- */
+// Round half up at the shown digit (0.45 -> 0.5), not the binary-float way.
+function roundTo(v, dg){ var k = Math.pow(10, dg); return Math.round(v*k + 1e-9)/k; }
+function fmt(g, v){ return isFinite(v) ? roundTo(v, g.digits).toFixed(g.digits) : '—'; }
+function reading(g){ var r = reads[g.key]; if(!r || !circles[g.key]) return {value:NaN, out:false, r:{angle:0, conf:0, src:'none'}, co:{deg:0, n:0}}; var co = corrFor(tank(), g.key), v = valueFromAngle(tank().scales[g.key], r.angle-(circles[g.key].rot||0)+co.deg); return {value:v.value, out:v.out, r:r, co:co}; }
+var calAngle = {}, calOpen = {};
+function renderDials(){
+  var box = $('dials'); box.innerHTML = '';
+  GAUGES.forEach(function(g){
+    var d = document.createElement('div'); d.className = 'dial'; d.id = 'dial-'+g.key;
+    if(!ctxs[g.key] || !reads[g.key]){ d.className = 'dial todo'; d.innerHTML = '<span class="name"><span class="dot" style="background:'+g.color+'"></span>'+g.label+'</span> まだ撮っていません。'; box.appendChild(d); return; }
+    d.innerHTML =
+      '<canvas class="mini" width="320" height="320" id="cv-'+g.key+'" aria-label="'+g.label+'の文字盤。タップで針の向きを指定"></canvas>'+
+      '<div class="info">'+
+        '<div class="name"><span class="dot" style="background:'+g.color+'"></span>'+g.label+' <span class="chip" id="chip-'+g.key+'"></span></div>'+
+        '<div class="val"><span id="val-'+g.key+'"></span><small>'+g.unit+'</small></div>'+
+        '<div class="nudge"><button class="btn small" data-n="-0.5" data-k="'+g.key+'" aria-label="針を反時計回りに少し動かす">◀</button>'+
+          '<button class="btn small" data-n="0.5" data-k="'+g.key+'" aria-label="針を時計回りに少し動かす">▶</button>'+
+          '<button class="btn small" data-auto="'+g.key+'">自動に戻す</button></div>'+
+        '<div class="ang" id="ang-'+g.key+'"></div>'+
+      '</div>'+
+      '<details id="cald-'+g.key+'"'+(calOpen[g.key]?' open':'')+'><summary class="lab">目盛りを登録する</summary><div class="calbox">'+
+        '<p class="hint">目盛り線をタップして橙の線を合わせ、その目盛りの数値を入れて「登録」を押します。正面からピントの合った写真で、両端を含めて5点以上登録してください。</p>'+
+        '<canvas class="calcv" width="680" height="680" id="calcv-'+g.key+'" aria-label="'+g.label+'の目盛り登録。タップで橙の線を動かす"></canvas>'+
+        '<div class="cal"><button class="btn small" data-cn="-0.25" data-k="'+g.key+'" aria-label="橙の線を反時計回りに少し動かす">◀</button>'+
+          '<button class="btn small" data-cn="0.25" data-k="'+g.key+'" aria-label="橙の線を時計回りに少し動かす">▶</button>'+
+          '<input type="number" step="any" inputmode="decimal" id="calv-'+g.key+'" placeholder="数値" aria-label="橙の線が指す目盛りの数値">'+
+          '<button class="btn small primary" data-cal="'+g.key+'">登録</button></div>'+
+        '<div class="pts" id="calpts-'+g.key+'"></div>'+
+        '<button class="btn small danger" data-calclear="'+g.key+'">このメーターの目盛りを全部消す</button>'+
+      '</div></details>';
+    box.appendChild(d);
+    var bind = function(cv, fn){
+      var set = function(e){ var r = cv.getBoundingClientRect(), dx = e.clientX-(r.left+r.width/2), dy = e.clientY-(r.top+r.height/2); if(Math.hypot(dx,dy) < r.width*.08) return; fn(norm360(Math.atan2(dx,-dy)*180/Math.PI)); };
+      cv.addEventListener('pointerdown', function(e){ cv.setPointerCapture(e.pointerId); set(e); e.preventDefault(); });
+      cv.addEventListener('pointermove', function(e){ if(e.buttons||e.pointerType==='touch') set(e); });
+    };
+    bind($('cv-'+g.key), function(a){ reads[g.key] = {angle:a, conf:1, src:'manual'}; drawDial(g.key); });
+    bind($('calcv-'+g.key), function(a){ calAngle[g.key] = a; drawCal(g.key); });
+    $('cald-'+g.key).addEventListener('toggle', function(e){ calOpen[g.key] = e.target.open; if(e.target.open){ if(calAngle[g.key]==null) calAngle[g.key] = reads[g.key].angle; drawCal(g.key); } });
+    drawDial(g.key);
+  });
+}
+function addScalePoint(k, v, angle){
+  var pts = tank().scales[k].filter(function(p){ return p[0]!==v; }), a = angle;
+  var lo = pts.filter(function(p){return p[0]<v;}).map(function(p){return p[1];}), hi = pts.filter(function(p){return p[0]>v;}).map(function(p){return p[1];});
+  if(lo.length){ var top = Math.max.apply(null,lo); while(a < top) a += 360; while(a >= top+360) a -= 360; }
+  else if(hi.length){ var bot = Math.min.apply(null,hi); while(a > bot) a -= 360; while(a <= bot-360) a += 360; }
+  pts.push([v, Math.round(a*10)/10]); pts.sort(function(p,q){return p[0]-q[0];}); tank().scales[k] = pts; persist();
+}
+$('dials').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return; var k;
+  if(b.dataset.n){ k = b.dataset.k; reads[k] = {angle:norm360(reads[k].angle+parseFloat(b.dataset.n)), conf:1, src:'manual'}; drawDial(k); }
+  else if(b.dataset.auto){ k = b.dataset.auto; autoRead(k); drawDial(k); }
+  else if(b.dataset.cn){ k = b.dataset.k; calAngle[k] = norm360((calAngle[k]||0)+parseFloat(b.dataset.cn)); drawCal(k); }
+  else if(b.dataset.cal){ k = b.dataset.cal; var v = parseFloat($('calv-'+k).value); if(!isFinite(v)) return; addScalePoint(k, v, calAngle[k]-(circles[k].rot||0)+corrFor(tank(), k).deg); $('calv-'+k).value = ''; drawDial(k); renderSetup(); }
+  else if(b.dataset.ptrm){ k = b.dataset.ptrm; tank().scales[k].splice(+b.dataset.i,1); persist(); drawDial(k); renderSetup(); }
+  else if(b.dataset.calclear){ k = b.dataset.calclear; if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = '本当に全部消す'; return; }
+    tank().scales[k] = []; persist(); delete b.dataset.armed; b.textContent = 'このメーターの目盛りを全部消す'; drawDial(k); renderSetup(); }
+});
+// Draw the meter straightened out (tilt removed), with the registered scale marks and a pointer line.
+// Draw the meter straightened out (tilt removed) into a square canvas context.
+function drawStraight(ctx, S, c, m){
+  var half = c.r*m, kd = S/(2*half), ctr = S/2;
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = '#222'; ctx.fillRect(0,0,S,S);
+  var iq = 1/(c.q||1), cs = Math.cos(c.phi||0), sn = Math.sin(c.phi||0), g = kd/FS;
+  var m00 = cs*cs+iq*sn*sn, m01 = (1-iq)*sn*cs, m11 = sn*sn+iq*cs*cs, fx = c.x*FS, fy = c.y*FS;
+  ctx.setTransform(g*m00, g*m01, g*m01, g*m11, ctr-g*(m00*fx+m01*fy), ctr-g*(m01*fx+m11*fy));
+  var ext = half*1.6*FS, sx = Math.max(0, Math.floor(fx-ext)), sy = Math.max(0, Math.floor(fy-ext)), ex = Math.min(full.width, Math.ceil(fx+ext)), ey = Math.min(full.height, Math.ceil(fy+ext));
+  if(ex>sx && ey>sy) ctx.drawImage(full, sx, sy, ex-sx, ey-sy, sx, sy, ex-sx, ey-sy);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+function dialJPEG(key){
+  if(!use(key) || !circles[key]) return null;
+  var cv = document.createElement('canvas'); cv.width = cv.height = 200; drawStraight(cv.getContext('2d'), 200, circles[key], 1.22);
+  try{ return cv.toDataURL('image/jpeg', 0.6); }catch(e){ return null; }
+}
+function paintDial(cv, key, o){
+  if(!use(key) || !circles[key]) return;
+  var ctx = cv.getContext('2d'), S = cv.width, c = circles[key], kd = S/(2*c.r*o.m), ctr = S/2;
+  drawStraight(ctx, S, c, o.m);
+  var R = c.r*kd, z = S/320;
+  ctx.font = '600 '+Math.round(11*z)+'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineCap = 'butt';
+  tank().scales[key].forEach(function(p){
+    var t = (p[1]+(c.rot||0)-(o.corr||0))*Math.PI/180, ux = Math.sin(t), uy = -Math.cos(t);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 5*z*(o.labels?0.6:1); ctx.beginPath(); ctx.moveTo(ctr+ux*R*1.0,ctr+uy*R*1.0); ctx.lineTo(ctr+ux*R*1.1,ctr+uy*R*1.1); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2*z*(o.labels?0.6:1); ctx.stroke();
+    if(o.labels){ ctx.lineWidth = 3*z*0.6; ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff'; ctx.strokeText(String(p[0]), ctr+ux*R*1.2, ctr+uy*R*1.2); ctx.fillText(String(p[0]), ctr+ux*R*1.2, ctr+uy*R*1.2); }
+  });
+  var th = o.angle*Math.PI/180; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = (o.labels?4:7)*z; ctx.beginPath(); ctx.moveTo(ctr,ctr); ctx.lineTo(ctr+Math.sin(th)*R*(o.labels?1.1:.98), ctr-Math.cos(th)*R*(o.labels?1.1:.98)); ctx.stroke();
+  ctx.strokeStyle = o.color; ctx.lineWidth = (o.labels?1.5:3)*z; ctx.stroke();
+  ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(ctr,ctr,(o.labels?3:5)*z,0,7); ctx.fill();
+}
+function drawCal(key){
+  var cv = $('calcv-'+key); if(!cv || !calOpen[key]) return;
+  if(calAngle[key]==null) calAngle[key] = reads[key].angle;
+  paintDial(cv, key, {m:1.36, labels:true, angle:calAngle[key], color:'#ff9d2e', corr:corrFor(tank(), key).deg});
+  var box = $('calpts-'+key), pts = tank().scales[key];
+  box.innerHTML = pts.length ? pts.map(function(p,i){ return '<span class="pt">'+p[0]+'<button data-ptrm="'+key+'" data-i="'+i+'" aria-label="'+p[0]+' の登録を消す">×</button></span>'; }).join('') : '<span class="hint">登録された目盛りがありません。</span>';
+}
+function drawDial(key){
+  var g = GAUGES.filter(function(x){return x.key===key;})[0], cv = $('cv-'+key); if(!cv || !ctxs[key] || !reads[key]) return;
+  var rd = reading(g), c = circles[key];
+  var sv = document.querySelector('[data-step="'+key+'"] .sval'); if(sv) sv.textContent = fmt(g, rd.value)+' '+g.unit;
+  paintDial(cv, key, {m:1.22, labels:false, angle:rd.r.angle, color:'#3dff8f', corr:rd.co.deg});
+  $('val-'+key).textContent = fmt(g, rd.value);
+  var tilt = (c.q||1)<0.999 ? Math.round(Math.acos(c.q)*180/Math.PI) : 0;
+  $('ang-'+key).textContent = '針 '+rd.r.angle.toFixed(1)+'°' + (tilt ? '・傾き補正 '+tilt+'°' : '') + (c.ringOk ? '・目盛り基準 '+(c.rot>=0?'+':'')+c.rot.toFixed(1)+'°'+(c.ticks&&key==='level' ? '（目盛り線'+c.ticks+'本）' : '') : '・目盛り基準なし') + (rd.co.n ? '・自動補正 '+(rd.co.deg>=0?'+':'')+rd.co.deg.toFixed(1)+'°（'+rd.co.n+'件）' : '');
+  var chip = $('chip-'+key), low = rd.r.src==='auto' && rd.r.conf < .35, none = tank().scales[key].length<2;
+  chip.className = 'chip' + (none||rd.out||low ? ' warn' : rd.r.src==='manual' ? ' manual' : '');
+  chip.textContent = none ? '目盛り未登録' : rd.out ? '目盛りの範囲外' : low ? '要確認' : rd.r.src==='manual' ? '手で指定' : '自動';
+  drawCal(key);
+}
+
+/* ---------- save / log ---------- */
+function setMsg(id, text, cls){ var m = $(id); m.textContent = text; m.className = 'msg' + (cls?' '+cls:''); }
+function pad(n){ return (n<10?'0':'')+n; }
+function stamp(ts){ var d = new Date(ts); return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
+$('saveBtn').addEventListener('click', function(){
+  if(isSample){ setMsg('saveMsg','サンプル写真は記録できません。メーターを撮ってから記録してください。','bad'); return; }
+  var missing = GAUGES.filter(function(g){ return !shot[g.key] || !reads[g.key]; });
+  if(missing.length){ setMsg('saveMsg', missing.map(function(g){return g.name;}).join('・')+'をまだ撮っていません。','bad'); return; }
+  var rec = {id:Date.now(), ts:Date.now(), tank:tank().name, person:$('person').value.trim(), note:$('note').value.trim(), src:{}, auto:{}, autoAng:{}, corr:{}, eye:{}, moved:{}, ref:{}, photo:photoName, tankId:tank().id, shots:mode==='multi'?1:3};
+  var bad = false;
+  GAUGES.forEach(function(g){ var rd = reading(g); if(!isFinite(rd.value)) bad = true; rec[g.key] = roundTo(rd.value, g.digits); rec.src[g.key] = rd.r.src;
+    var c = circles[g.key], av = autoAngle[g.key]==null ? NaN : valueFromAngle(tank().scales[g.key], autoAngle[g.key]-(c.rot||0)).value;
+    if(isFinite(av)){ rec.auto[g.key] = Number(av.toFixed(g.key==='press' ? 2 : 1)); rec.autoAng[g.key] = Number(norm360(autoAngle[g.key]-(c.rot||0)).toFixed(2)); }
+    if(rd.co.n) rec.corr[g.key] = Number(rd.co.deg.toFixed(2));
+    var ev = parseFloat($('eye-'+g.key).value); if(isFinite(ev)) rec.eye[g.key] = ev;
+    if(moved[g.key]) rec.moved[g.key] = 1; if(c.ringOk) rec.ref[g.key] = 1; });
+  if(bad){ setMsg('saveMsg','数値を計算できないメーターがあります。設定の対応表を確認してください。','bad'); return; }
+  if(store.keepCrops!==false){ rec.img = {}; GAUGES.forEach(function(g){ var u = dialJPEG(g.key); if(u) rec.img[g.key] = u; }); }
+  store.records.unshift(rec); store.records.slice(60).forEach(function(r){ delete r.img; }); store.person = rec.person; store.lastTank = tank().id;
+  var saved = persist(); if(!saved && rec.img){ store.records.forEach(function(r){ delete r.img; }); saved = persist(); }
+  if(saved){ clearSession(); refresh(); setMsg('findMsg',''); setMsg('saveMsg', stamp(rec.ts)+' '+rec.tank+' を記録しました（残量 '+rec.level+'%・温度 '+rec.temp+'℃・圧力 '+rec.press.toFixed(1)+' MPa）','ok'); $('note').value=''; GAUGES.forEach(function(g){ $('eye-'+g.key).value = ''; }); }
+  else { store.records.shift(); setMsg('saveMsg','この端末に保存できませんでした。ブラウザの保存領域が使えない状態です。数値を控えてください。','bad'); }
+  renderLog(); if(pix) GAUGES.forEach(function(g){ drawDial(g.key); });
+});
+function diffOf(r, g){ return r.eye && r.auto && isFinite(r.eye[g.key]) && isFinite(r.auto[g.key]) ? r.auto[g.key]-r.eye[g.key] : null; }
+function sgn(v, dg){ return (v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(dg); }
+function diffText(r){ return GAUGES.map(function(g){ var d = diffOf(r, g); return d==null ? null : g.label.charAt(0)+' '+sgn(d, g.key==='press'?2:1); }).filter(Boolean).join(' / '); }
+function renderVerify(){
+  var html = '', any = false, absmean = function(v){ var m = 0; v.forEach(function(e){ m += Math.abs(e); }); return v.length ? m/v.length : null; };
+  store.tanks.forEach(function(t){
+    var cols = GAUGES.map(function(g){
+      var sm = corrSamples(t, g.key), dg = g.key==='press'?2:1, sc = t.scales[g.key], co = store.autoCorr===false ? {deg:0,n:0,out:0,have:sm.length,off:true} : corrFrom(sm);
+      var before = sm.map(function(x){ return valueFromAngle(sc, x.a).value - x.eye; });
+      // honest estimate of the corrected error: each record is checked with a correction built from the other records only
+      var after = []; if(!co.off) sm.forEach(function(x){ var c2 = corrFrom(sm.filter(function(y){ return y!==x; })); if(c2.n) after.push(valueFromAngle(sc, x.a+c2.deg).value - x.eye); });
+      if(sm.length) any = true;
+      var signed = 0; before.forEach(function(e){ signed += e; });
+      return {n:sm.length, dg:dg, mean:sm.length?signed/sm.length:null, b:absmean(before), a:absmean(after), co:co};
+    });
+    if(!cols.some(function(c){ return c.n; })) return;
+    html += '<div class="lab" style="grid-column:1/-1;font-weight:600;color:var(--fg)">'+esc(t.name)+'</div><span></span>'+GAUGES.map(function(g){ return '<span class="lab n">'+g.label+' '+g.unit+'</span>'; }).join('');
+    var row = function(label, fn){ html += '<span class="lab">'+label+'</span>'+cols.map(function(c){ return '<span class="n">'+fn(c)+'</span>'; }).join(''); };
+    row('目視値の件数', function(c){ return c.n; });
+    row('平均の差', function(c){ return c.n ? sgn(c.mean, c.dg) : '—'; });
+    row('誤差の大きさ', function(c){ return c.n ? c.b.toFixed(c.dg) : '—'; });
+    row('自動補正', function(c){ return c.co.off ? '切' : c.co.n ? sgn(c.co.deg,1)+'°' : 'あと'+(3-c.co.have)+'件'; });
+    row('補正後の見込み', function(c){ return c.a==null ? '—' : c.a.toFixed(c.dg); });
+    row('外れ値で除外', function(c){ return c.co.n ? c.co.out+'件' : '—'; });
+  });
+  $('verifySum').innerHTML = html; $('verifyCard').hidden = !any;
+}
+function renderLog(){
+  var box = $('logTable'); renderVerify();
+  if(!store.records.length){ box.innerHTML = '<div class="empty">まだ記録がありません。<br>「点検」で写真を読み込み、数値を確認して「この数値で記録する」を押すと、ここに並びます。</div>'; return; }
+  var h = '<table><thead><tr><th>日時</th><th>タンク</th><th>点検者</th><th>残量 %</th><th>温度 ℃</th><th>圧力 MPa</th><th>目視との差</th><th>メモ</th><th></th><th></th></tr></thead><tbody>';
+  store.records.forEach(function(r){
+    h += '<tr><td>'+stamp(r.ts)+'</td><td>'+esc(r.tank)+'</td><td>'+esc(r.person)+'</td><td class="n">'+r.level+'</td><td class="n">'+r.temp+'</td><td class="n">'+Number(r.press).toFixed(1)+'</td><td>'+esc(diffText(r))+'</td><td>'+esc(r.note)+'</td><td>'+(r.img ? '<button class="btn small" data-img="'+r.id+'">'+(openImg[r.id]?'閉じる':'切り抜き')+'</button>' : '')+'</td><td><button class="btn small danger" data-del="'+r.id+'">削除</button></td></tr>';
+    if(r.img && openImg[r.id]) h += '<tr class="imgrow"><td colspan="10">'+GAUGES.map(function(g){ return r.img[g.key] ? '<img alt="'+g.name+'の切り抜き" src="'+r.img[g.key]+'">' : ''; }).join('')+'</td></tr>';
+  });
+  box.innerHTML = h + '</tbody></table>';
+}
+var openImg = {};
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+$('logTable').addEventListener('click', function(e){
+  var bi = e.target.closest('button[data-img]'); if(bi){ openImg[bi.dataset.img] = !openImg[bi.dataset.img]; renderLog(); return; }
+  var b = e.target.closest('button[data-del]'); if(!b) return;
+  if(b.dataset.armed){ store.records = store.records.filter(function(r){ return String(r.id)!==b.dataset.del; }); persist(); renderLog(); }
+  else { b.dataset.armed = '1'; b.textContent = '本当に削除'; }
+});
+function toCSV(sep){
+  var q = function(s){ s = String(s==null?'':s); return sep===',' ? '"'+s.replace(/"/g,'""')+'"' : s.replace(/[\t\n]/g,' '); };
+  var head = ['日時','タンク','点検者','写真名'], names = function(o){ return GAUGES.filter(function(g){ return o && o[g.key]; }).map(function(g){return g.label;}).join('・'); };
+  [['記録',''],['自動',''],['目視',''],['差(自動−目視)','']].forEach(function(t){ GAUGES.forEach(function(g){ head.push(g.label+'_'+t[0]+'('+g.unit+')'); }); });
+  GAUGES.forEach(function(g){ head.push(g.label+'_自動補正(°)'); });
+  head.push('針を手で直した項目','枠を手で動かした項目','目盛り基準が取れた項目','メモ');
+  var rows = [head];
+  store.records.slice().reverse().forEach(function(r){
+    var man = GAUGES.filter(function(g){ return r.src && r.src[g.key]==='manual'; }).map(function(g){return g.label;}).join('・');
+    var row = [stamp(r.ts), r.tank, r.person, r.photo||''];
+    GAUGES.forEach(function(g){ row.push(g.key==='press' ? Number(r.press).toFixed(1) : r[g.key]); });
+    GAUGES.forEach(function(g){ row.push(r.auto && isFinite(r.auto[g.key]) ? r.auto[g.key] : ''); });
+    GAUGES.forEach(function(g){ row.push(r.eye && isFinite(r.eye[g.key]) ? r.eye[g.key] : ''); });
+    GAUGES.forEach(function(g){ var d = diffOf(r, g); row.push(d==null ? '' : d.toFixed(g.key==='press'?3:1)); });
+    GAUGES.forEach(function(g){ row.push(r.corr && isFinite(r.corr[g.key]) ? r.corr[g.key] : ''); });
+    row.push(man, names(r.moved), names(r.ref), r.note); rows.push(row);
+  });
+  return rows.map(function(r){ return r.map(q).join(sep); }).join('\r\n');
+}
+function saveFile(name, text, type, what){
+  var fallback = function(){
+    try{ var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type:type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setMsg('logMsg', what+'を書き出しました。','ok'); }
+    catch(e){ setMsg('logMsg', what+'を保存できませんでした。','bad'); }
+  };
+  if(window.claude && window.claude.use){
+    setMsg('logMsg','保存の確認を待っています…');
+    window.claude.use('downloads').then(function(dl){
+      if(!dl) return fallback();
+      return dl.save({filename:name, data:text}).then(function(){ setMsg('logMsg', what+'を保存しました。','ok'); }, function(err){ var dec = err && err.code==='declined'; setMsg('logMsg', dec ? '保存を取りやめました。' : what+'を保存できませんでした。', dec ? '' : 'bad'); });
+    });
+  } else fallback();
+}
+function today(){ var d = new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
+$('csvBtn').addEventListener('click', function(){
+  if(!store.records.length){ setMsg('logMsg','保存する記録がありません。','bad'); return; }
+  saveFile('ガス貯槽点検_'+today()+'.csv', '\ufeff'+toCSV(','), 'text/csv', 'CSV');
+});
+$('jsonBtn').addEventListener('click', function(){
+  if(!store.records.length){ setMsg('logMsg','保存する記録がありません。','bad'); return; }
+  saveFile('ガス貯槽点検_検証データ_'+today()+'.json', JSON.stringify({exported:new Date().toISOString(), tanks:store.tanks, records:store.records}), 'application/json', '検証データ');
+});
+$('copyBtn').addEventListener('click', function(){
+  if(!store.records.length){ setMsg('logMsg','コピーする記録がありません。','bad'); return; }
+  navigator.clipboard.writeText(toCSV('\t')).then(function(){ setMsg('logMsg','コピーしました。Excelやスプレッドシートに貼り付けられます。','ok'); }, function(){ setMsg('logMsg','コピーできませんでした。CSVで保存してください。','bad'); });
+});
+
+/* ---------- setup ---------- */
+function fillTankSelects(){
+  ['tankSel','setupTank','corrTank'].forEach(function(id){
+    var s = $(id), cur = s.value || store.lastTank; s.innerHTML = '';
+    store.tanks.forEach(function(t){ var o = document.createElement('option'); o.value = t.id; o.textContent = t.name; s.appendChild(o); });
+    if(store.tanks.some(function(t){return t.id===cur;})) s.value = cur;
+  });
+}
+function renderSetup(){
+  var list = $('tankList'); list.innerHTML = '';
+  store.tanks.forEach(function(t){
+    var row = document.createElement('div'); row.className = 'row'; row.style.alignItems = 'center'; row.style.marginBottom = '6px';
+    row.innerHTML = '<span class="tag">'+esc(t.name)+'</span>' + (store.tanks.length>1 ? '<button class="btn small danger" data-rm="'+t.id+'">削除</button>' : '');
+    list.appendChild(row);
+  });
+  var st = store.tanks.filter(function(t){return t.id===$('setupTank').value;})[0] || store.tanks[0];
+  var box = $('scaleEditors'); box.innerHTML = '';
+  GAUGES.forEach(function(g){
+    var d = document.createElement('details'); d.innerHTML = '<summary>'+g.label+'（'+g.unit+'）'+st.scales[g.key].length+'点</summary>';
+    var grid = document.createElement('div'); grid.className = 'scalegrid'; grid.style.marginTop = '8px';
+    grid.innerHTML = '<span class="lab">数値</span><span class="lab">角度 °</span><span></span>';
+    st.scales[g.key].forEach(function(p, i){
+      grid.insertAdjacentHTML('beforeend','<input type="number" step="any" value="'+p[0]+'" id="sc-'+g.key+'-'+i+'-v" data-sc="'+g.key+'" data-i="'+i+'" data-f="0" aria-label="数値">'+
+        '<input type="number" step="any" value="'+p[1]+'" id="sc-'+g.key+'-'+i+'-a" data-sc="'+g.key+'" data-i="'+i+'" data-f="1" aria-label="角度">'+
+        '<button class="btn small danger" data-scrm="'+g.key+'" data-i="'+i+'" aria-label="この点を削除">×</button>');
+    });
+    d.appendChild(grid); box.appendChild(d);
+  });
+}
+$('view-setup').addEventListener('change', function(e){
+  var t = e.target;
+  if(t.id==='setupTank'){ renderSetup(); return; }
+  if(t.id==='keepCrops'){ store.keepCrops = t.checked; persist(); return; }
+  if(t.id==='autoCorr'){ store.autoCorr = t.checked; persist(); renderLog(); if(pix) GAUGES.forEach(function(g){ drawDial(g.key); }); return; }
+  if(t.id==='corrTank') return;
+  if(t.dataset.sc){ var st = store.tanks.filter(function(x){return x.id===$('setupTank').value;})[0]; var v = parseFloat(t.value); if(!isFinite(v)) return;
+    st.scales[t.dataset.sc][+t.dataset.i][+t.dataset.f] = v; persist(); if(pix) GAUGES.forEach(function(g){ drawDial(g.key); }); }
+});
+$('view-setup').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  var st = store.tanks.filter(function(x){return x.id===$('setupTank').value;})[0];
+  if(b.id==='corrReset'){ var ct = store.tanks.filter(function(x){return x.id===$('corrTank').value;})[0]; if(!ct) return; if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='本当にやり直す'; return; }
+    ct.corrFrom = Date.now(); persist(); delete b.dataset.armed; b.textContent='これまでの目視値を補正に使わない'; setMsg('corrMsg', ct.name+' の自動補正をやり直します。これ以降の目視値だけを使います。','ok'); renderLog(); if(pix) GAUGES.forEach(function(g){ drawDial(g.key); }); return; }
+  if(b.id==='addTank'){ var n = $('newTank').value.trim(); if(!n) return; store.tanks.push(newTank(n)); $('newTank').value=''; persist(); fillTankSelects(); renderSetup(); }
+  else if(b.dataset.rm){ if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='本当に削除'; return; }
+    store.tanks = store.tanks.filter(function(t){return t.id!==b.dataset.rm;}); persist(); fillTankSelects(); renderSetup(); if(pix){ placeCircles(); GAUGES.forEach(function(g){autoRead(g.key);}); drawOverlay(); renderDials(); } }
+  else if(b.dataset.scrm){ if(st.scales[b.dataset.scrm].length<=2) return; st.scales[b.dataset.scrm].splice(+b.dataset.i,1); persist(); renderSetup(); if(pix) GAUGES.forEach(function(g){ drawDial(g.key); }); }
+  else if(b.id==='resetScale'){ if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='本当に初期値に戻す'; return; }
+    st.scales = clone(DEFAULT_SCALES); persist(); renderSetup(); b.textContent='このタンクの対応表を初期値に戻す'; delete b.dataset.armed; if(pix) GAUGES.forEach(function(g){ drawDial(g.key); }); }
+});
+
+/* ---------- wiring ---------- */
+document.querySelector('.tabs').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  ['inspect','log','setup'].forEach(function(v){ $('view-'+v).hidden = v!==b.dataset.view; $('tab-'+v).setAttribute('aria-selected', v===b.dataset.view); });
+  if(b.dataset.view==='inspect') drawOverlay();
+});
+$('fileCam').addEventListener('change', onFile);
+$('refind').addEventListener('click', function(){ if(mode==='multi' && use('press')){ autoPlace(); refresh(); } });
+$('steps').addEventListener('click', function(e){ var b = e.target.closest('button[data-step]'); if(!b) return; view = target = b.dataset.step; refresh(); });
+['modeSingle','modeMulti'].forEach(function(id){ $(id).addEventListener('click', function(){ var m = id==='modeMulti' ? 'multi' : 'single'; if(m===mode) return; mode = m; store.mode = m; persist(); setMsg('findMsg',''); loadSample(); }); });
+$('filePick').addEventListener('change', onFile);
+$('tankSel').addEventListener('change', function(){ if(mode==='multi' && use('press')) placeCircles(); GAUGES.forEach(function(g){ autoRead(g.key); }); refresh(); });
+$('person').addEventListener('change', function(){ store.person = $('person').value.trim(); persist(); });
+window.addEventListener('resize', function(){ drawOverlay(); });
+
+fillTankSelects(); $('autoCorr').checked = store.autoCorr!==false; $('keepCrops').checked = store.keepCrops!==false; $('person').value = store.person || ''; renderLog(); renderSetup();
+loadSample();
+window.__gt = {find:findGauges, state:function(){ return {mode:mode, view:view, target:target, shot:shot, isSample:isSample}; }, ring:scaleRing, detect:detectNeedle, fitEllipse:fitEllipse, addScalePoint:addScalePoint, refine:refineCircle, circles:circles, reads:reads, reading:function(k){ return reading(GAUGES.filter(function(g){return g.key===k;})[0]); },
+  set:function(k,x,y,r){ circles[k]={x:x,y:y,r:r}; autoRead(k); drawOverlay(); renderDials(); }, get work(){ return work; }, use:use, setCtx:setCtx, valueFromAngle:valueFromAngle, DEFAULT_SCALES:DEFAULT_SCALES};
+})();
+</script>
+
+</body></html>
