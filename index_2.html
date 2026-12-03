@@ -128,11 +128,11 @@ details summary{cursor:pointer;font-weight:600}
       <div class="field"><label for="tankSel">タンク</label><select id="tankSel"></select></div>
       <div class="field"><label for="person">点検者</label><input type="text" id="person" placeholder="氏名" autocomplete="name"></div>
     </div>
-    <div class="modes" role="group" aria-label="撮り方">
+    <div class="modes" role="group" aria-label="撮り方" hidden>
       <button id="modeSingle" aria-pressed="true">1つずつ撮る</button>
       <button id="modeMulti" aria-pressed="false">3つまとめて撮る</button>
     </div>
-    <div class="steps" id="steps"></div>
+    <div class="steps" id="steps" hidden></div>
     <div class="shoot">
       <label class="btn primary" for="fileCam" id="camLabel">写真を撮る</label>
       <label class="btn" for="filePick">写真を選ぶ</label>
@@ -684,7 +684,7 @@ function autoPlace(){
 
 /* ---------- photo ---------- */
 // One picture context per meter. "3つまとめて撮る" shares one photo between the three; "1つずつ撮る" keeps a small square per meter.
-var ctxs = {}, shot = {}, mode = store.mode==='multi' ? 'multi' : 'single', view = 'level', target = 'level';
+var ctxs = {}, shot = {}, mode = 'multi', view = 'level', target = 'level';
 function gauge(key){ return GAUGES.filter(function(g){return g.key===key;})[0]; }
 function setCtx(c){ work = c.work; full = c.full; pix = c.pix; fpix = c.fpix; FS = c.FS; }
 function use(key){ var c = ctxs[key]; if(!c) return false; setCtx(c); return true; }
