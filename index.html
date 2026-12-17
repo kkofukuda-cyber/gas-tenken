@@ -90,6 +90,18 @@ button{font:inherit}
 .cal{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .cal input{width:96px;padding:5px 8px}
 .row.eye>.field{flex:1 1 84px}
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.tk{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:9px;padding:6px 2px;cursor:pointer;font:inherit}
+.tk[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.tk.done{background:var(--ok-bg)}
+.tk .tn{font-size:12px;color:var(--muted)}
+.tk .tv{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;white-space:nowrap}
+.tk .tv.none{font-family:var(--font);font-weight:500;font-size:12px;color:var(--muted)}
+table.sheet{font-size:12px;width:auto;min-width:100%}
+table.sheet th,table.sheet td{padding:5px 6px;text-align:center;border-right:1px solid var(--line)}
+table.sheet td{font-family:var(--num);font-variant-numeric:tabular-nums}
+table.sheet .g{border-left:2px solid var(--muted)}
+table.sheet .sum{font-weight:700}
 .sumgrid{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px 12px;font-size:13px;align-items:baseline}
 .sumgrid .n{font-family:var(--num);font-variant-numeric:tabular-nums;text-align:right}
 .check{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--fg);letter-spacing:0}
@@ -128,6 +140,8 @@ details summary{cursor:pointer;font-weight:600}
       <div class="field"><label for="tankSel">タンク</label><select id="tankSel"></select></div>
       <div class="field"><label for="person">点検者</label><input type="text" id="person" placeholder="氏名" autocomplete="name"></div>
     </div>
+    <div class="flow" id="tankFlow" role="group" aria-label="今日の撮影順"></div>
+    <p class="hint" id="flowHint"></p>
     <div class="modes" role="group" aria-label="撮り方" hidden>
       <button id="modeSingle" aria-pressed="true">1つずつ撮る</button>
       <button id="modeMulti" aria-pressed="false">3つまとめて撮る</button>
@@ -164,6 +178,17 @@ details summary{cursor:pointer;font-weight:600}
   </section>
 
   <section id="view-log" hidden>
+    <div class="card">
+      <h2>点検表</h2>
+      <p class="hint">1日1行にまとめた表です。同じ日に同じタンクを撮り直したときは、新しい方の数値が入ります。合計は6基そろった日だけ入ります。</p>
+      <div class="tablewrap" id="sheetTable"></div>
+      <div class="row">
+        <button class="btn" id="sheetCopy">点検表をコピー</button>
+        <button class="btn" id="sheetCsv">点検表をCSVで保存</button>
+      </div>
+      <p class="msg" id="sheetMsg" role="status"></p>
+    </div>
+    <h2>記録の明細</h2>
     <div class="row">
       <button class="btn" id="csvBtn">CSVで保存</button>
       <button class="btn" id="copyBtn">表をコピー</button>
@@ -233,8 +258,60 @@ try{ var raw = localStorage.getItem(KEY); if(raw){ var p = JSON.parse(raw); if(p
   store.tanks.forEach(function(t){ if(!t.scales) t.scales = clone(DEFAULT_SCALES);
     for(var k in OLD){ if(!t.scales[k] || OLD[k].indexOf(JSON.stringify(t.scales[k]))>=0) t.scales[k] = clone(DEFAULT_SCALES[k]); } });
 })();
+// The site has six tanks, No.1 to No.6. They are shot from No.6 down to No.1.
+var TANK_N = 6;
+(function(){
+  var z = function(s){ return String(s).replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-65248); }); };
+  for(var n=1;n<=TANK_N;n++){
+    if(store.tanks.some(function(t){ return t.no===n; })) continue;
+    var t = store.tanks.filter(function(t){ var m = z(t.name).match(/\d+/); return !t.no && m && +m[0]===n; })[0];
+    if(!t){ t = newTank('No.'+n); t.id += '-'+n; store.tanks.push(t); }
+    t.no = n; if(/^タンク\d$/.test(z(t.name))) t.name = 'No.'+n;
+  }
+  store.tanks.sort(function(a,b){ return (a.no||99)-(b.no||99); });
+})();
 function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); return true; }catch(e){ return false; } }
-if(raw) persist();
+persist();
+function dayKey(ts){ var d = new Date(ts); return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate()); }
+function tankNo(id){ var t = store.tanks.filter(function(t){ return t.id===id; })[0]; return t ? t.no||0 : 0; }
+// one entry per day, newest day first; per tank number the newest record of that day
+function days(){
+  var m = {}, order = [];
+  store.records.forEach(function(r){ var no = tankNo(r.tankId); if(!no) return; var k = dayKey(r.ts);
+    if(!m[k]){ m[k] = {key:k, ts:r.ts, by:{}}; order.push(m[k]); } if(!m[k].by[no] || m[k].by[no].ts<r.ts) m[k].by[no] = r; });
+  return order.sort(function(a,b){ return a.key<b.key ? 1 : -1; });
+}
+function todayBy(){ var k = dayKey(Date.now()), d = days().filter(function(x){ return x.key===k; })[0]; return d ? d.by : {}; }
+function nextTank(){ var by = todayBy(); for(var n=TANK_N;n>=1;n--) if(!by[n]) return store.tanks.filter(function(t){ return t.no===n; })[0] || null; return null; }
+function renderFlow(){
+  var by = todayBy(), cur = tank().no, h = '', left = 0;
+  for(var n=TANK_N;n>=1;n--){ var r = by[n]; if(!r) left++;
+    h += '<button class="tk'+(r?' done':'')+'" data-no="'+n+'" aria-pressed="'+(n===cur)+'"><span class="tn">No.'+n+'</span><span class="tv'+(r?'':' none')+'">'+(r ? r.level+'%' : '未')+'</span></button>'; }
+  $('tankFlow').innerHTML = h;
+  $('flowHint').textContent = left ? 'No.6から順に撮ります。記録すると次のタンクに進みます。今日の残りは'+left+'基です。' : '今日は6基すべて記録しました。「記録」の点検表で確認できます。撮り直すときはタンクを選んでください。';
+}
+var WD = ['日','月','火','水','木','金','土'];
+function sheetRow(d, full){
+  var dt = new Date(d.ts), row = [full ? d.key : d.key.slice(5), WD[dt.getDay()]], sum = 0, all = true, n;
+  for(n=1;n<=TANK_N;n++){ var r = d.by[n]; if(r) sum += Number(r.level); else all = false; row.push(r ? r.level : ''); }
+  row.push(all ? sum : '');
+  for(n=1;n<=TANK_N;n++) row.push(d.by[n] ? d.by[n].temp : '');
+  for(n=1;n<=TANK_N;n++) row.push(d.by[n] ? Number(d.by[n].press).toFixed(1) : '');
+  return row;
+}
+function renderSheet(){
+  var ds = days(), box = $('sheetTable'), nos = '', n;
+  if(!ds.length){ box.innerHTML = '<div class="empty">まだ記録がありません。</div>'; return; }
+  for(n=1;n<=TANK_N;n++) nos += '<th'+(n===1?' class="g"':'')+'>No.'+n+'</th>';
+  var h = '<table class="sheet"><thead><tr><th rowspan="2">日付</th><th rowspan="2">曜日</th><th class="g" colspan="'+(TANK_N+1)+'">ボンベ残量 %</th><th class="g" colspan="'+TANK_N+'">温度 ℃</th><th class="g" colspan="'+TANK_N+'">圧力 MPa</th></tr><tr>'+nos+'<th>合計</th>'+nos+nos+'</tr></thead><tbody>';
+  ds.forEach(function(d){ h += '<tr>'+sheetRow(d, false).map(function(v, i){ var g = i===2 || i===3+TANK_N || i===3+2*TANK_N; return '<td class="'+(g?'g':'')+(i===2+TANK_N?' sum':'')+'">'+esc(v)+'</td>'; }).join('')+'</tr>'; });
+  box.innerHTML = h + '</tbody></table>';
+}
+function sheetText(sep, head){
+  var rows = days().reverse().map(function(d){ return sheetRow(d, true); }), n, hd = ['日付','曜日'];
+  if(head){ for(n=1;n<=TANK_N;n++) hd.push('残量No.'+n+'(%)'); hd.push('残量合計(%)'); for(n=1;n<=TANK_N;n++) hd.push('温度No.'+n+'(℃)'); for(n=1;n<=TANK_N;n++) hd.push('圧力No.'+n+'(MPa)'); rows.unshift(hd); }
+  return rows.map(function(r){ return r.join(sep); }).join('\r\n');
+}
 
 var $ = function(id){ return document.getElementById(id); };
 var work = document.createElement('canvas');   // analysis copy of the photo, long side <= 1600px
@@ -981,7 +1058,7 @@ $('saveBtn').addEventListener('click', function(){
   if(store.keepCrops!==false){ rec.img = {}; GAUGES.forEach(function(g){ var u = dialJPEG(g.key); if(u) rec.img[g.key] = u; }); }
   store.records.unshift(rec); store.records.slice(60).forEach(function(r){ delete r.img; }); store.person = rec.person; store.lastTank = tank().id;
   var saved = persist(); if(!saved && rec.img){ store.records.forEach(function(r){ delete r.img; }); saved = persist(); }
-  if(saved){ clearSession(); refresh(); setMsg('findMsg',''); setMsg('saveMsg', stamp(rec.ts)+' '+rec.tank+' を記録しました（残量 '+rec.level+'%・温度 '+rec.temp+'℃・圧力 '+rec.press.toFixed(1)+' MPa）','ok'); $('note').value=''; GAUGES.forEach(function(g){ $('eye-'+g.key).value = ''; }); }
+  if(saved){ var nx = nextTank(); if(nx) $('tankSel').value = nx.id; clearSession(); refresh(); setMsg('findMsg',''); setMsg('saveMsg', stamp(rec.ts)+' '+rec.tank+' を記録しました（残量 '+rec.level+'%・温度 '+rec.temp+'℃・圧力 '+rec.press.toFixed(1)+' MPa）。'+(nx ? '次は '+nx.name+' です。' : '今日の6基がそろいました。'),'ok'); window.scrollTo(0,0); $('note').value=''; GAUGES.forEach(function(g){ $('eye-'+g.key).value = ''; }); }
   else { store.records.shift(); setMsg('saveMsg','この端末に保存できませんでした。ブラウザの保存領域が使えない状態です。数値を控えてください。','bad'); }
   renderLog(); if(pix) GAUGES.forEach(function(g){ drawDial(g.key); });
 });
@@ -1013,7 +1090,7 @@ function renderVerify(){
   $('verifySum').innerHTML = html; $('verifyCard').hidden = !any;
 }
 function renderLog(){
-  var box = $('logTable'); renderVerify();
+  var box = $('logTable'); renderVerify(); renderSheet(); renderFlow();
   if(!store.records.length){ box.innerHTML = '<div class="empty">まだ記録がありません。<br>「点検」で写真を読み込み、数値を確認して「この数値で記録する」を押すと、ここに並びます。</div>'; return; }
   var h = '<table><thead><tr><th>日時</th><th>タンク</th><th>点検者</th><th>残量 %</th><th>温度 ℃</th><th>圧力 MPa</th><th>目視との差</th><th>メモ</th><th></th><th></th></tr></thead><tbody>';
   store.records.forEach(function(r){
@@ -1049,16 +1126,17 @@ function toCSV(sep){
   });
   return rows.map(function(r){ return r.map(q).join(sep); }).join('\r\n');
 }
-function saveFile(name, text, type, what){
+function saveFile(name, text, type, what, mid){
+  mid = mid || 'logMsg';
   var fallback = function(){
-    try{ var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type:type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setMsg('logMsg', what+'を書き出しました。','ok'); }
-    catch(e){ setMsg('logMsg', what+'を保存できませんでした。','bad'); }
+    try{ var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type:type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setMsg(mid, what+'を書き出しました。','ok'); }
+    catch(e){ setMsg(mid, what+'を保存できませんでした。','bad'); }
   };
   if(window.claude && window.claude.use){
-    setMsg('logMsg','保存の確認を待っています…');
+    setMsg(mid,'保存の確認を待っています…');
     window.claude.use('downloads').then(function(dl){
       if(!dl) return fallback();
-      return dl.save({filename:name, data:text}).then(function(){ setMsg('logMsg', what+'を保存しました。','ok'); }, function(err){ var dec = err && err.code==='declined'; setMsg('logMsg', dec ? '保存を取りやめました。' : what+'を保存できませんでした。', dec ? '' : 'bad'); });
+      return dl.save({filename:name, data:text}).then(function(){ setMsg(mid, what+'を保存しました。','ok'); }, function(err){ var dec = err && err.code==='declined'; setMsg(mid, dec ? '保存を取りやめました。' : what+'を保存できませんでした。', dec ? '' : 'bad'); });
     });
   } else fallback();
 }
@@ -1070,6 +1148,14 @@ $('csvBtn').addEventListener('click', function(){
 $('jsonBtn').addEventListener('click', function(){
   if(!store.records.length){ setMsg('logMsg','保存する記録がありません。','bad'); return; }
   saveFile('ガス貯槽点検_検証データ_'+today()+'.json', JSON.stringify({exported:new Date().toISOString(), tanks:store.tanks, records:store.records}), 'application/json', '検証データ');
+});
+$('sheetCsv').addEventListener('click', function(){
+  if(!days().length){ setMsg('sheetMsg','保存する記録がありません。','bad'); return; }
+  saveFile('ガス貯槽点検表_'+today()+'.csv', '\ufeff'+sheetText(',', true), 'text/csv', '点検表', 'sheetMsg');
+});
+$('sheetCopy').addEventListener('click', function(){
+  if(!days().length){ setMsg('sheetMsg','コピーする記録がありません。','bad'); return; }
+  navigator.clipboard.writeText(sheetText('\t', false)).then(function(){ setMsg('sheetMsg','コピーしました。Excelの点検表で、日付のセルを選んで貼り付けてください（見出しは含みません）。','ok'); }, function(){ setMsg('sheetMsg','コピーできませんでした。CSVで保存してください。','bad'); });
 });
 $('copyBtn').addEventListener('click', function(){
   if(!store.records.length){ setMsg('logMsg','コピーする記録がありません。','bad'); return; }
@@ -1088,7 +1174,7 @@ function renderSetup(){
   var list = $('tankList'); list.innerHTML = '';
   store.tanks.forEach(function(t){
     var row = document.createElement('div'); row.className = 'row'; row.style.alignItems = 'center'; row.style.marginBottom = '6px';
-    row.innerHTML = '<span class="tag">'+esc(t.name)+'</span>' + (store.tanks.length>1 ? '<button class="btn small danger" data-rm="'+t.id+'">削除</button>' : '');
+    row.innerHTML = '<span class="tag">'+esc(t.name)+'</span>' + (store.tanks.length>1 && !t.no ? '<button class="btn small danger" data-rm="'+t.id+'">削除</button>' : '');
     list.appendChild(row);
   });
   var st = store.tanks.filter(function(t){return t.id===$('setupTank').value;})[0] || store.tanks[0];
@@ -1138,11 +1224,12 @@ $('refind').addEventListener('click', function(){ if(mode==='multi' && use('pres
 $('steps').addEventListener('click', function(e){ var b = e.target.closest('button[data-step]'); if(!b) return; view = target = b.dataset.step; refresh(); });
 ['modeSingle','modeMulti'].forEach(function(id){ $(id).addEventListener('click', function(){ var m = id==='modeMulti' ? 'multi' : 'single'; if(m===mode) return; mode = m; store.mode = m; persist(); setMsg('findMsg',''); loadSample(); }); });
 $('filePick').addEventListener('change', onFile);
-$('tankSel').addEventListener('change', function(){ if(mode==='multi' && use('press')) placeCircles(); GAUGES.forEach(function(g){ autoRead(g.key); }); refresh(); });
+$('tankSel').addEventListener('change', function(){ if(mode==='multi' && use('press')) placeCircles(); GAUGES.forEach(function(g){ autoRead(g.key); }); refresh(); renderFlow(); });
+$('tankFlow').addEventListener('click', function(e){ var b = e.target.closest('button[data-no]'); if(!b) return; var t = store.tanks.filter(function(x){ return x.no===+b.dataset.no; })[0]; if(!t) return; $('tankSel').value = t.id; $('tankSel').dispatchEvent(new Event('change')); });
 $('person').addEventListener('change', function(){ store.person = $('person').value.trim(); persist(); });
 window.addEventListener('resize', function(){ drawOverlay(); });
 
-fillTankSelects(); $('autoCorr').checked = store.autoCorr!==false; $('keepCrops').checked = store.keepCrops!==false; $('person').value = store.person || ''; renderLog(); renderSetup();
+fillTankSelects(); (function(){ var nx = nextTank(); if(nx) $('tankSel').value = nx.id; })(); $('autoCorr').checked = store.autoCorr!==false; $('keepCrops').checked = store.keepCrops!==false; $('person').value = store.person || ''; renderLog(); renderSetup();
 loadSample();
 window.__gt = {find:findGauges, state:function(){ return {mode:mode, view:view, target:target, shot:shot, isSample:isSample}; }, ring:scaleRing, detect:detectNeedle, fitEllipse:fitEllipse, addScalePoint:addScalePoint, refine:refineCircle, circles:circles, reads:reads, reading:function(k){ return reading(GAUGES.filter(function(g){return g.key===k;})[0]); },
   set:function(k,x,y,r){ circles[k]={x:x,y:y,r:r}; autoRead(k); drawOverlay(); renderDials(); }, get work(){ return work; }, use:use, setCtx:setCtx, valueFromAngle:valueFromAngle, DEFAULT_SCALES:DEFAULT_SCALES};
